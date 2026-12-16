@@ -875,6 +875,31 @@ localStorage 键，不改 `LS_KEY` / `SCHEMA_VERSION`。请求带序号 `aiChatS
 `view.calUpcomingOpen`，**只存内存**）。折叠**不等于不渲染** —— 明细仍在 DOM 里，
 只是被 `.calup[hidden]{display:none}` 隐藏（`hidden` 属性在带 `display:flex` 的
 容器上会被 CSS 覆盖而失效，故必须显式写 `[hidden]{display:none}`）。
+### 4.9 简洁版界面：原版 / 简洁版切换（v0.22.0）
+
+**定位**：只是**一套并行的渲染 + 样式**，不是第二份应用。数据、存储键、`data-act` 动作全都不变。
+
+- 模式状态：`view.uiMode`（`'classic' | 'slim'`）；持久化到独立键 `radiotherapy.uimode`
+  （`uiModeLoad()` / `uiModeSet()`）。**默认 classic**；非法值安全回落 classic。
+- 样式开关：`render()` 开头 `document.body.classList.toggle('slim', uiSlim())`；`body.slim ...` 只做覆写
+  （卡片去投影改描边、pbed 改青、隐藏 `.cal-legend`、`.cal-cell .statrow` 等）。
+- 入口：顶栏 `#btnUiMode`（`data-act="ui-toggle"`，仅 `page === 'tab'` 显示，文案写**将要切到的模式**）。
+- 分派：`render()` 的四个标签页分支各走 `uiSlim() ? renderXxxSlim() : 原函数`；
+  `renderPatientPage()` 里首屏 `uiSlim() ? patientSlimTop(...) : 原 hero+进度卡`。
+- 简洁版渲染函数：`renderWardSlim / wardCardsSlimHtml / wardCardSlimHtml / renderTodoSlim /
+  todoCardSlimHtml / calStatBadgesSlim / renderCalSlim / renderDoneSlim / patientSlimTop`。
+- **取数同源**（防「同值不同命」）：
+  - 日历页把原 `renderOverallCal()` 的取数抽成 `calModel()`（cells / monthStat / upcoming …），
+    经典版与简洁版都调它；
+  - 详情页把 `patientProgressCards()` 拆成 `patientProgressUnscheduledCard()` +
+    `patientProgressCard()` + `patientCalHtml()`（经典版输出与拆分前逐字一致），
+    简洁版详情复用 `patientCalHtml()` 与 `verifySummaryHtml()`；
+  - 在治 / 待办直接复用 `inTreat/wardGroups/wardMatch/buildTodo/todoGroups`。
+- `wardSearchLive()` 按 `uiSlim()` 选择 `wardCardsSlimHtml` / `wardCardsHtml`（搜索框不失焦、卡片不「变回原版」）。
+- 保留的入口：简洁版在治页把「AI 导入」做成文字按钮、添加患者做成右下 FAB（`position:fixed`，
+  桌面居中布局在 `@media (min-width:700px)` 里按 560 栏宽校正）；详情页保留编辑 / 改床 / 放疗验证 /
+  4 个排程按钮 / 删除患者等全部 `data-act`。
+
 
 ---
 
@@ -971,7 +996,7 @@ bash dev-tools/release.sh "这次改了什么"
 
 | 步骤 | 内容 |
 |---|---|
-| 1/5 | 回归测试 21 个套件（含兼容性门禁） |
+| 1/5 | 回归测试 22 个套件（含兼容性门禁） |
 | 2/5 | 跨日期扫描（排程相关套件 × 4 个日期） |
 | 3/5 | **自动递增** `sw.js` 的 `CACHE` 版本号（仅应用资源有改动时） |
 | 4/5 | `git commit` + `git push` |
@@ -1288,7 +1313,7 @@ v0.1 的「暂停」在新版语义里由 `pauses` 中断区间表达，所以�
 
 **规则**：任何改动都要跑测试；**涉及兼容性的改动还要做故障注入**。
 
-**21 个套件 / 2,198 项断言**全部只读 `index.html`，用 DOM 打桩 + `eval` 加载源码。
+**22 个套件 / 2,271 项断言**全部只读 `index.html`，用 DOM 打桩 + `eval` 加载源码。
 
 **最关键的一条经验**（踩过两次坑）：
 
@@ -1366,7 +1391,7 @@ function todayItemOf(p) { ... }        // 简单函数：一行说明即可
 - [ ] 动了云同步协议吗？→ 检查老备份/老应用双向兼容，且 **Token 与密码没进 payload**
 - [ ] 有没有遍历 `followupPlans` 时忘了过滤 `TEMPLATE` 影子行？
 - [ ] 有没有重复逻辑可以收口到一个函数？
-- [ ] 21 套件全绿（约 2,198 项断言）？跨日期扫描全绿？
+- [ ] 22 套件全绿（约 2,271 项断言）？跨日期扫描全绿？
 - [ ] 改同步逻辑的话，做故障注入了吗？
 - [ ] 走 `release.sh` 发布，缓存号已递增？
 

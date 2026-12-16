@@ -394,11 +394,100 @@ button,input,select,textarea{font:inherit;color:inherit}
 .aic-ex{display:flex;flex-wrap:wrap;gap:6px}
 .aic-ex button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;color:var(--pri);cursor:pointer}
 
+/* ================= 简洁版（v0.22.0）=================
+   只作用于 body.slim（由 view.uiMode === 'slim' 打开，默认 classic）。
+   · 卡片去投影改描边、标题左对齐、标签弱化、间距压紧；
+   · **只影响呈现**：不动数据、不动 data-act、不新增存储键（模式本身存 radiotherapy.uimode）；
+   · 专属结构一律 .s- 前缀，绝不与经典版样式互串。 */
+.uimodebtn{flex:0 0 auto;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--sub);font-size:12px;line-height:1;cursor:pointer;white-space:nowrap}
+.uimodebtn[hidden]{display:none}
+body.slim .topbar h1{text-align:left;font-size:17px;padding-left:2px}
+body.slim .uimodebtn{color:var(--pri);border-color:#cfe2dc;background:var(--pri-soft)}
+body.slim .card,body.slim .cal-wrap{box-shadow:none;border:1px solid var(--line);border-radius:13px}
+body.slim .pbed{background:var(--pri-soft);color:var(--pri);min-width:50px;padding:5px 6px}
+body.slim .pbed .n{font-size:21px}
+body.slim .progress{height:5px;border-radius:3px}
+body.slim .section-title{font-size:13px;margin:2px 2px 7px}
+body.slim .btn.sm{min-height:32px}
+body.slim .cal-wrap{background:#fff;padding:10px 8px 12px}
+body.slim .cal-cell{background:#fff}
+body.slim .cal-cell.today{background:var(--pri-soft)}
+body.slim .cal-legend{display:none}
+body.slim .cal-cell .statrow{display:none}
+body.slim .cal-cell .cnt{font-size:10px;line-height:1.2;color:var(--pri);font-weight:700}
+/* 简洁版头部 */
+.s-head{display:flex;align-items:baseline;gap:7px;padding:2px 2px 10px}
+.s-head b{font-size:17px;font-weight:650}
+.s-cnt{font-size:12px;color:var(--sub)}
+.s-sp{flex:1}
+.s-link{border:0;background:transparent;color:var(--pri);font-size:12.5px;padding:4px 2px;cursor:pointer}
+/* 简洁版搜索 */
+.s-srch{display:flex;align-items:center;gap:6px;margin:0 0 12px}
+.s-srch input{flex:1;min-width:0;height:38px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:13.5px}
+.s-srch input:focus{outline:none;border-color:var(--pri)}
+.s-grp{font-size:12px;color:var(--sub);letter-spacing:.03em;margin:12px 2px 7px;padding-left:7px;border-left:3px solid #c8d0da;line-height:1.3}
+/* 简洁版卡片 */
+.s-card{display:flex;gap:11px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:11px 13px 10px;margin-bottom:8px;cursor:pointer}
+.s-card:active{background:#fafbfc}
+.s-card .pbody{flex:1;min-width:0}
+.s-l1{display:flex;align-items:baseline;gap:6px;min-width:0}
+.s-l1 .nm{font-size:15.5px;font-weight:600;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.s-meta{font-size:12px;color:var(--sub);flex:0 0 auto}
+.s-dg{font-size:12.5px;color:#6b7686;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s-sub{font-size:12px;color:var(--sub);margin-top:3px;line-height:1.5;word-break:break-word}
+.s-flag{flex:0 0 auto;font-size:11px;line-height:16px;padding:0 6px;border-radius:4px;background:#eef1f5;color:#5b6675;font-weight:500;white-space:nowrap}
+.s-flag.warn{background:var(--warn-soft);color:var(--warn)}
+.s-flag.danger{background:var(--danger-soft);color:var(--danger)}
+.s-flag.pri{background:var(--pri-soft);color:var(--pri)}
+.s-bar{display:block;height:4px;border-radius:3px;background:#edf0f4;overflow:hidden;margin-top:7px}
+.s-bar i{display:block;height:100%;background:var(--pri);border-radius:3px}
+.s-bar.warn i{background:var(--warn)}
+.s-bar.lg{height:5px;margin-top:10px}
+.s-town{font-size:11.5px;color:#5b6675;margin-top:5px;font-variant-numeric:tabular-nums}
+.s-town b{font-weight:600;color:#1f2937}
+/* 简洁版详情 */
+.s-hero{display:flex;align-items:center;gap:11px}
+.s-hero .s-hmain{flex:1;min-width:0}
+.s-hero .s-hnm{font-size:18px;font-weight:650;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.s-hero .s-hsub{font-size:12px;color:var(--sub);font-weight:400}
+.s-prog-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.s-lbl{font-size:12px;color:var(--sub);letter-spacing:.03em}
+.s-prog-n{font-size:12px;color:var(--pri);font-weight:600}
+.s-prog-num{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.s-prog-num b{font-size:29px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1.1}
+.s-prog-num em{font-style:normal;font-size:13px;color:var(--sub)}
+.s-prog-end{margin-left:auto;font-size:12.5px;color:#4b5563}
+.s-prog-meta{font-size:12px;color:var(--sub);margin-top:7px}
+.s-kv{display:grid;grid-template-columns:1fr 1fr;gap:0 14px;margin-top:2px}
+.s-kv > div{display:flex;align-items:baseline;gap:6px;border-bottom:1px dashed #eef1f5;padding:5px 0;font-size:12.5px;min-width:0}
+.s-kv > div > span{color:var(--sub);flex:0 0 auto}
+.s-kv > div > b{font-weight:500;flex:1;min-width:0;text-align:right;overflow-wrap:anywhere}
+.s-kv > div > .btn{flex:0 0 auto;min-height:26px;padding:2px 8px;font-size:12px}
+.s-kv > div.full{grid-column:1/-1;flex-wrap:wrap}
+.s-kv > div.full > b{text-align:left;flex:1}
+.s-details{margin-top:8px;border-top:1px solid #f0f2f6;padding-top:6px}
+.s-details summary{font-size:12.5px;color:var(--sub);cursor:pointer;list-style:none}
+.s-details summary::-webkit-details-marker{display:none}
+.s-details summary:after{content:" ▾";color:var(--sub)}
+.s-details[open] summary:after{content:" ▴"}
+/* 简洁版待办 */
+.s-todo-grp{display:flex;align-items:baseline;gap:6px;margin:14px 2px 7px;font-size:12px;color:var(--sub);letter-spacing:.03em}
+.s-todo-grp b{font-size:12.5px;color:#39424f;font-weight:600;letter-spacing:0}
+/* 简洁版日历 / 折叠条 */
+.s-fold{display:flex;align-items:center;justify-content:space-between;width:100%;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:2px 0 8px;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left}
+.s-fold em{font-style:normal;font-weight:400;color:var(--sub);font-size:12px;margin-left:6px}
+.s-fold .s-act{color:var(--pri);font-size:12px;font-weight:500}
+.s-warn{font-size:12px;color:var(--warn);background:var(--warn-soft);border-radius:8px;padding:7px 9px;margin-bottom:8px;line-height:1.5}
+.s-mstat{display:flex;gap:12px;font-size:12px;color:#5b6675;padding-top:8px;border-top:1px solid #f0f2f6;margin-top:8px;flex-wrap:wrap}
+.s-mstat b{font-weight:600;color:#1f2937;font-variant-numeric:tabular-nums}
+.s-fab{position:fixed;right:18px;bottom:calc(env(safe-area-inset-bottom) + 74px);width:46px;height:46px;border-radius:50%;border:0;background:var(--pri);color:#fff;font-size:24px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(15,118,110,.35);cursor:pointer;z-index:5}
+
 /* ---------- 平板 / 电脑：居中为手机宽度 ---------- */
 @media (min-width:700px){
   body{max-width:560px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
   .mask{max-width:560px;margin-left:auto;margin-right:auto}
   .sheet{max-width:560px;margin-left:auto;margin-right:auto}
+  .s-fab{right:calc(50% - 280px + 18px)}
 }
 </style>
 </head>
@@ -406,6 +495,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <header class="topbar">
   <button class="iconbtn" id="btnBack" hidden>‹</button>
   <h1 id="title">放疗患者管理</h1>
+  <button class="uimodebtn" id="btnUiMode" data-act="ui-toggle" hidden title="切换 原版 / 简洁版">简洁版</button>
   <button class="iconbtn" id="btnAi" title="AI 对话">💬</button>
   <button class="iconbtn" id="btnData">⋯</button>
 </header>
@@ -432,7 +522,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 var LS_KEY = 'radiotherapy.v1';
 var SNAP_PREFIX = 'radiotherapy.snap.';
 var SNAP_KEEP = 7;
-var APP_VERSION = '0.21.0';
+var APP_VERSION = '0.22.0';
 
 var SEXES = ['男', '女'];
 var PURPOSES = ['根治性', '术后辅助', '术前新辅助', '姑息性'];
@@ -2447,6 +2537,24 @@ function buildTodo() {
 var view = { page: 'tab', tab: 'ward', pid: null, calY: 0, calM: 0, tlDesc: false, tlOpen: {}, wardKw: '',
   calUpcomingOpen: false, aiChatInput: '' };   /* v0.21.0：日历未来14天折叠态（默认收起）、AI 对话输入草稿 */
 
+/* ================= 界面模式：原版 / 简洁版（v0.22.0）=================
+   · 两版**共用同一份数据**：同一个 state、同一个 LS_KEY、同一套 data-act 动作；
+     「简洁版」只是换一套渲染函数/样式，不改存储结构、不迁移数据。
+   · 模式开关单独存一个键 radiotherapy.uimode（'classic' | 'slim'）；
+     旧版本读到这个不认识的键会直接忽略，不影响任何已有数据。
+   · **默认 classic**：升级后界面不变，用户点了顶栏的切换按钮才进简洁版。 */
+var UI_MODE_KEY = 'radiotherapy.uimode';
+function uiSlim() { return view.uiMode === 'slim'; }
+function uiModeLoad() {
+  var v = '';
+  try { v = localStorage.getItem(UI_MODE_KEY) || ''; } catch (e) { }
+  view.uiMode = (v === 'slim') ? 'slim' : 'classic';
+}
+function uiModeSet(m) {
+  view.uiMode = (m === 'slim') ? 'slim' : 'classic';
+  try { localStorage.setItem(UI_MODE_KEY, view.uiMode); } catch (e) { }
+}
+
 /* ================= 在治页：搜索与排序（v0.16.0）=================
    ★ 为什么搜索/排序状态放在 view 而不落库：
      它是**临时视图状态**（找床、交班时随手筛一下），刷新后回到默认更符合直觉；
@@ -2582,20 +2690,27 @@ function syncChrome() {
   $('tabbar').hidden = !isTab;
   /* v0.21.0：AI 对话页（全局页）由顶部 💬 进入；进入后隐藏 💬（页面内有 ‹ 返回） */
   $('btnAi').hidden = (view.page === 'aichat');
+  /* v0.22.0：原版 / 简洁版切换按钮只在四个标签页出现（详情页、设置、AI 对话页不显示）。
+     按钮文案写「将要切到的模式」：原版时显示「简洁版」，简洁版时显示「原版」。 */
+  $('btnUiMode').hidden = !isTab;
+  if (isTab) $('btnUiMode').textContent = uiSlim() ? '原版' : '简洁版';
 }
 
 function render() {
   maybeSnapshot();
   updateDots();
+  /* v0.22.0：body.slim 是简洁版样式的唯一开关（只改 class，不动 DOM 结构 / 数据） */
+  if (document.body && document.body.classList) document.body.classList.toggle('slim', uiSlim());
   syncChrome();                       /* 先统一 chrome，再分派页面（早退分支也已被覆盖） */
   if (view.page === 'settings') { renderSettingsPage(); navAfterRender(); return; }
   if (view.page === 'patient') { renderPatientPage(); navAfterRender(); return; }
   if (view.page === 'aichat') { renderAiChatPage(); navAfterRender(); return; }
   $('title').textContent = '放疗患者管理';
-  if (view.tab === 'todo') renderTodo();
-  else if (view.tab === 'cal') renderOverallCal();
-  else if (view.tab === 'done') renderDone();
-  else renderWard();
+  /* v0.22.0：四个标签页各有「经典 / 简洁」两套渲染，取数口径完全一致，只是排版不同 */
+  if (view.tab === 'todo') { if (uiSlim()) renderTodoSlim(); else renderTodo(); }
+  else if (view.tab === 'cal') { if (uiSlim()) renderCalSlim(); else renderOverallCal(); }
+  else if (view.tab === 'done') { if (uiSlim()) renderDoneSlim(); else renderDone(); }
+  else { if (uiSlim()) renderWardSlim(); else renderWard(); }
   document.querySelectorAll('.tabbar button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === view.tab); });
   navAfterRender();                   /* v0.20.0：页面变了就对齐历史（含 renderPatientPage 早退回 tab 的分支） */
 }
@@ -2879,16 +2994,12 @@ function wardCardHtml(p) {
 }
 
 /* ================= 渲染：总体日历 ================= */
-function renderOverallCal() {
+/* 日历页取数（v0.22.0 抽出，经典版与简洁版共用同一套口径）。
+   原先这段内联在 renderOverallCal() 里；简洁版要复用完全相同的数据，抽成纯取数函数，
+   两侧只做各自的排版，避免「两版各算一遍 → 数字对不上」。 */
+function calModel() {
   var y = view.calY, m = view.calM;
   var list = inTreat();
-  /* ★ v0.16.0：byDate 的取数范围必须与 dayStat 一致，都走 calStatScope()。
-     原先这里用 inTreat()（仅「在治」），于是刚归档（治疗完成/失访）的患者
-     在统计里还留着 —— 格子里「治疗 1」、月汇总「本月 N」都还有他，
-     点进去的日详情也能看到 —— 但「未来 14 天日程」按 inTreat() 已经把他
-     剔掉。同一个页面上同一件事出现三种名单，是典型的「同值不同命」。
-     统一成 calStatScope() 后，「已归档但排程末日仍在 90 天回看窗口内」
-     的患者在统计/日历/详情里口径一致。 */
   var scope = calStatScope();
   var byDate = {};
   scope.forEach(function (p) {
@@ -2898,24 +3009,9 @@ function renderOverallCal() {
   });
   var cells = {};
   Object.keys(byDate).forEach(function (ds) {
-    var st = dayStat(ds);
-    /* ★ v0.16.1：日历格里只留**一项**人数 ——「治疗 N」= 当日应治疗人数。
-       曾经的演进：
-         · 更早：无完成时写一条定性文字「待治疗」→ 零信息、与计数口径不齐
-         · v0.16.0：删「待治疗」，补一条「已完成 N」
-         · v0.16.1：连「已完成 N」也去掉（用户：这两项统计没必要）
-       去掉的理由：格子是小方块，塞两行数字反而挤；而「已完成 N」本就是
-       **派生量** —— 未完成的日子只显示「治疗 N」，读者数一下即可，
-       真正要逐日核对完成情况时，点日期看日详情弹层更完整。
-       保留的仍是那两项**人数**口径的入口（日历格 = 应治疗人数；
-       日详情弹层 = 应治疗 / 已完成 逐条名单）。
-
-       ★ 注意：`dn` 变量一并删除。它只为这一行存在，留着会是个死变量。
-       但 `monthDone` 仍在用（页头「本月 N/M」），那是另一处、保留。 */
-    cells[ds] = calStatBadges(st);
+    cells[ds] = calStatBadges(dayStat(ds));
   });
-  /* 有「开始/结束」但没有当天治疗的日期（例如疗程首日恰逢休息日、或已归档患者的末日），
-     也要可点击查看名单 —— 否则标注画得出来却点不开 */
+  /* 有「开始/结束」但没有当天治疗的日期，也要可点击查看名单 */
   monthDays(y, m).forEach(function (ds) {
     if (cells[ds] != null) return;
     var st = dayStat(ds);
@@ -2926,9 +3022,25 @@ function renderOverallCal() {
     if (ds.slice(0, 7) === y + '-' + pad2(m)) { monthTotal += byDate[ds].length; monthDone += byDate[ds].filter(function (a) { return a.it.done; }).length; }
   });
   var allMiss = {};
-  list.forEach(function (pp) { missingHolidayYears(pp.startDate, scheduleEnd(pp)).forEach(function (y) { allMiss[y] = 1; }); });
+  list.forEach(function (pp) { missingHolidayYears(pp.startDate, scheduleEnd(pp)).forEach(function (yy) { allMiss[yy] = 1; }); });
   var missList = Object.keys(allMiss).sort();
   var monthStat = calMonthStat(y, m);
+  /* 未来 14 天日程只服务**在治**患者（按在治过滤，归档患者不混进待做名单） */
+  var upcoming = [];
+  Object.keys(byDate).sort().forEach(function (ds) {
+    if (ds >= todayStr() && daysBetween(todayStr(), ds) <= 14) {
+      byDate[ds].forEach(function (a) { if (isActive(a.p)) upcoming.push({ date: ds, p: a.p, it: a.it }); });
+    }
+  });
+  return { y: y, m: m, list: list, byDate: byDate, cells: cells, monthTotal: monthTotal,
+    monthDone: monthDone, missList: missList, monthStat: monthStat, upcoming: upcoming };
+}
+
+function renderOverallCal() {
+  var M = calModel();
+  var y = M.y, m = M.m, list = M.list, byDate = M.byDate, cells = M.cells,
+    monthTotal = M.monthTotal, monthDone = M.monthDone, missList = M.missList, monthStat = M.monthStat;
+
   var h = '<div class="section-title">治疗总日历 · 在治 ' + list.length + ' 位</div>';
   if (missList.length) h += '<div class="hint" style="padding:8px 10px;background:var(--warn-soft);border-radius:8px;margin-bottom:8px;line-height:1.7">⚠ 部分患者排程涉及 <b>' + missList.join('、') + ' 年</b>，该年暂无节假日数据，已按「周一~周五 + 周末」估算。可在「设置」补录。</div>';
   h += '<div class="cal-wrap">' +
@@ -2959,12 +3071,7 @@ function renderOverallCal() {
      v0.16.0 把 byDate 扩到 calStatScope() 后，必须在此按在治过滤，否则刚归档
      的患者会同时出现在「未来 14 天日程」里 —— 一个还在排治疗、实为历史数据的
      人混在待做名单里，是会误导交班的。 */
-  var upcoming = [];
-  Object.keys(byDate).sort().forEach(function (ds) {
-    if (ds >= todayStr() && daysBetween(todayStr(), ds) <= 14) {
-      byDate[ds].forEach(function (a) { if (isActive(a.p)) upcoming.push({ date: ds, p: a.p, it: a.it }); });
-    }
-  });
+  var upcoming = M.upcoming;
   if (upcoming.length) {
     /* ★ v0.21.0：默认折叠（用户：移动端下拉太长）。标题行常驻显示人次，点右侧按钮展开明细；
        折叠用 hidden 属性隐藏明细容器（HTML 仍渲染 —— 既有断言/文本搜索不受影响，只是不占高度）。
@@ -3019,6 +3126,198 @@ function renderDone() {
   $('view').innerHTML = h + '<div style="height:60px"></div>';
 }
 
+/* ================= 简洁版渲染（v0.22.0）=================
+   只在 uiSlim() 为真时被 render() 调用。
+   原则：
+     ① 取数与经典版**同一套函数**（inTreat / wardGroups / wardMatch / buildTodo / todoGroups /
+        calModel / completed / verifyPending …），不另算一遍，数字才不会两版对不上；
+     ② 所有交互仍是**同一套 data-act**（open-patient / verify-done / ward-kw / cal-prev /
+        cal-upcoming-toggle / add-patient …），动作层一行没改 —— 简洁版只是换排版；
+     ③ 只读 state，不写 state、不新增存储键。 */
+
+function renderWardSlim() {
+  var all = inTreat();
+  var kw = view.wardKw || '';
+  var groups = wardGroups(all.filter(function (p) { return wardMatch(p, kw); }));
+  var cnt = groups.reduce(function (n, g) { return n + g.items.length; }, 0);
+  var h = '<div class="s-head"><b>在治</b><span class="s-cnt"><span id="wardCount">' + (kw ? cnt + '/' + all.length : cnt) + '</span> 位</span>' +
+    '<span class="s-sp"></span>' +
+    '<button class="s-link" data-act="ai-import">✨ AI 导入</button></div>';
+  if (all.length) {
+    h += '<div class="s-srch"><input data-act="ward-kw" id="wardKw" value="' + esc(kw) + '" ' +
+      'placeholder="搜病区 / 床号" inputmode="search" autocomplete="off">' +
+      '<button class="btn sm" data-act="ward-kw-clear" id="wardClear"' + (kw ? '' : ' hidden') + '>✕</button></div>';
+  }
+  h += '<div id="wardList">' + wardCardsSlimHtml(groups) + '</div>' +
+    '<button class="s-fab" data-act="add-patient" aria-label="添加患者" title="添加患者">＋</button>';
+  $('view').innerHTML = h + '<div style="height:60px"></div>';
+}
+
+/* 简洁版在治卡片列表（renderWardSlim 与 wardSearchLive 共用；与 classic 的 wardCardsHtml 对称） */
+function wardCardsSlimHtml(groups) {
+  var list = [];
+  (groups || []).forEach(function (g) { list = list.concat(g.items); });
+  if (!list.length) {
+    var kw = view.wardKw || '';
+    return kw
+      ? '<div class="empty"><span class="big">🔍</span>没有匹配「' + esc(kw) + '」的在治患者<br>' +
+        '<button class="btn sm" data-act="ward-kw-clear" style="margin-top:8px">清空搜索</button></div>'
+      : '<div class="empty"><span class="big">🏥</span>暂无在治患者<br>点右下角 ＋ 添加</div>';
+  }
+  return (groups || []).map(function (g) {
+    var head = g.ward
+      ? '<div class="s-grp">' + esc(g.ward) + ' · ' + g.items.length + ' 位</div>'
+      : '';
+    return head + g.items.map(wardCardSlimHtml).join('');
+  }).join('');
+}
+
+function wardCardSlimHtml(p) {
+  var un = unreadReactions(p).length;
+  var tot = plannedCount(p);
+  var boost = parseInt(p.boostFractions, 10) || 0;
+  var dn = doneCount(p);
+  var prog = tot ? Math.round(dn / tot * 100) : 0;
+  var end = scheduleEnd(p);
+  var pa = inPause(p, todayStr()) ? pauseOn(p, todayStr()) : null;
+  var meta = [];
+  if (p.sex) meta.push(esc(p.sex));
+  if (p.age) meta.push(esc(p.age) + '岁');
+  var flags = '';
+  if (pa) flags += '<span class="s-flag warn">中断</span>';
+  if (p.stopDate) flags += '<span class="s-flag danger">已终止</span>';
+  if (boost) flags += '<span class="s-flag">＋加量' + boost + '</span>';
+  if (un) flags += '<span class="count">' + un + '</span>';
+  var body = '<div class="s-l1"><span class="nm">' + esc(p.name) + '</span>' +
+    (meta.length ? '<span class="s-meta">' + meta.join(' ') + '</span>' : '') + flags + '</div>' +
+    '<div class="s-dg">' + esc(p.diagnosis || '') + '</div>';
+  if (tot) {
+    body += '<div class="s-town"><b>' + dn + '/' + tot + '</b> 次 · <b>' + accumulatedDose(p).toFixed(1) + '</b> Gy' +
+      (end ? ' · ' + (p.stopDate ? '止于 ' : '') + mdLabel(end) + (p.stopDate ? '' : ' 完') : '') + '</div>' +
+      '<div class="s-bar' + (prog >= 95 ? ' warn' : '') + '"><i style="width:' + Math.min(100, prog) + '%"></i></div>';
+  } else {
+    body += '<div class="s-town">' + (p.startDate ? '未填总次数' : '待排程（填开始日期与总次数）') + '</div>';
+  }
+  if (pa) body += '<div class="s-sub" style="color:var(--warn)">中断：' + esc(pa.reason || '') + '（至 ' + mdLabel(pa.to) + '）</div>';
+  return '<div class="s-card" data-act="open-patient" data-id="' + p.id + '">' +
+    bedBigHtml(p) + '<div class="pbody">' + body + '</div></div>';
+}
+
+function renderTodoSlim() {
+  var items = buildTodo();
+  if (!items.length) {
+    $('view').innerHTML = '<div class="empty"><span class="big">🎉</span>暂无待办</div><div style="height:60px"></div>';
+    return;
+  }
+  var groups = todoGroups(items);
+  /* 头部写「N 位」按患者去重（与经典版「共 N 位」同口径），不写「条数」—— 一人命中两组只算一位 */
+  var uniqP = {}; items.forEach(function (it) { uniqP[it.p.id] = 1; });
+  var h = '<div class="s-head"><b>待办</b><span class="s-cnt">' + Object.keys(uniqP).length + ' 位</span></div>';
+  h += groups.map(function (g) {
+    return '<div class="s-todo-grp"><b>' + esc(g.title) + '</b><span>' + g.items.length + ' 项</span></div>' +
+      g.items.map(function (row) { return todoCardSlimHtml(row, g.key); }).join('');
+  }).join('');
+  $('view').innerHTML = h + '<div style="height:60px"></div>';
+}
+
+function todoCardSlimHtml(row, gkey) {
+  var p = row.p;
+  var vp = gkey === 'verify' ? verifyPending(p) : null;
+  return '<div class="s-card" data-act="open-patient" data-id="' + p.id + '">' +
+    bedBigHtml(p) +
+    '<div class="pbody">' +
+    '<div class="s-l1"><span class="nm">' + esc(p.name) + '</span>' +
+    '<span class="s-flag warn" style="white-space:normal">' + esc(row.reason) + '</span>' +
+    (p.status !== '在治' ? '<span class="s-flag">' + esc(p.status) + '</span>' : '') +
+    '</div>' +
+    '<div class="s-dg">' + esc(p.diagnosis || '') + '</div>' +
+    (row.detail ? '<div class="s-sub">' + esc(row.detail) + '</div>' : '') +
+    (vp ? '<div class="todo-acts"><button class="btn sm" data-act="verify-done" data-id="' + p.id + '" data-n="' + vp.n + '">✓ 标记第 ' + vp.n + ' 次已验证</button>' +
+      '<button class="btn sm" data-act="verify-edit" data-id="' + p.id + '" data-verify="1">修改</button></div>' : '') +
+    '</div></div>';
+}
+
+/* 简洁版日历格：只留一个青色数字（当日应治疗人数）；只有开始/结束的日期写「始 / 终」小字 */
+function calStatBadgesSlim(s) {
+  if (!dayStatHas(s)) return '';
+  var h = '';
+  if (s.treating.length) h += '<div class="cnt">' + s.treating.length + '</div>';
+  else {
+    var t = (s.starting.length ? '始' : '') + (s.ending.length ? '终' : '');
+    if (t) h += '<div class="cnt" style="color:var(--sub)">' + t + '</div>';
+  }
+  return h;
+}
+
+function renderCalSlim() {
+  var M = calModel();
+  var y = M.y, m = M.m;
+  var h = '';
+  if (M.missList.length) {
+    h += '<div class="s-warn">⚠ 部分排程涉及 ' + M.missList.join('、') + ' 年，暂无节假日数据，已按周一~周五估算（可在设置里补录）</div>';
+  }
+  var cells = {};
+  Object.keys(M.cells).forEach(function (ds) {
+    var st = dayStat(ds);
+    cells[ds] = calStatBadgesSlim(st);
+  });
+  h += '<div class="cal-wrap">' +
+    calHeader(y, m, '<span class="chip sm">本月 ' + M.monthDone + '/' + M.monthTotal + '</span>') +
+    calDowRow() + calBody(y, m, cells) +
+    (calMonthStatHas(M.monthStat)
+      ? '<div class="s-mstat"><span>开始 <b>' + M.monthStat.starting + '</b></span>' +
+        '<span>结束 <b>' + M.monthStat.ending + '</b></span>' +
+        '<span>本月治疗 <b>' + M.monthStat.treating + '</b> 人次</span></div>'
+      : '') +
+    '</div>';
+  if (!M.list.length) h += '<div class="empty"><span class="big">📅</span>暂无在治患者</div>';
+
+  var upcoming = M.upcoming;
+  if (upcoming.length) {
+    var upOpen = !!view.calUpcomingOpen;
+    /* 折叠机制与经典版完全一致：同一个 view.calUpcomingOpen、同一个 data-act、同一个 #calUpcoming */
+    h += '<button class="s-fold" data-act="cal-upcoming-toggle"><span>未来 14 天 <em>' + upcoming.length + ' 人次</em></span>' +
+      '<span class="s-act">' + (upOpen ? '收起 ▾' : '展开 ▸') + '</span></button>' +
+      '<div class="calup" id="calUpcoming"' + (upOpen ? '' : ' hidden') + '>';
+    var g = {};
+    upcoming.forEach(function (u) { (g[u.date] = g[u.date] || []).push(u); });
+    Object.keys(g).forEach(function (ds) {
+      h += '<div class="card"><div class="line1" style="margin-bottom:6px"><b>' + mdLabel(ds) + ' ' + WEEKDAYS[parseD(ds).getDay()] + '</b>' +
+        '<span class="chip sm">' + g[ds].length + ' 人</span></div>' +
+        g[ds].map(function (u) {
+          return '<div class="cal-day-list"><div class="row"><span class="nm"><b>' + esc(u.p.name) + '</b>' +
+            '<span class="sub2"> 第 ' + u.it.fraction + ' 次' + (u.it.extra ? ' · 加照' : '') + '</span></span>' +
+            (u.it.done ? '<span class="chip ok sm">已完成</span>'
+              : (u.p.status === '在治' ? '<span class="chip sm">待治疗</span>'
+                : '<span class="chip sm">' + esc(u.p.status) + '</span>')) + '</div></div>';
+        }).join('') + '</div>';
+    });
+    h += '</div>';
+  }
+  $('view').innerHTML = h + '<div style="height:60px"></div>';
+}
+
+function renderDoneSlim() {
+  var list = completed();
+  var h = '<div class="s-head"><b>完成</b><span class="s-cnt">' + list.length + ' 位</span></div>';
+  if (!list.length) h += '<div class="empty"><span class="big">📁</span>暂无归档患者</div>';
+  list.forEach(function (p) {
+    var planned = plannedCount(p), dn = doneCount(p);
+    var prog = followupProgress(p);
+    var fuTxt = p.status === '失访' ? '不随访'
+      : (prog.total ? (prog.done >= prog.total ? '随访完成' : '随访 ' + prog.done + '/' + prog.total) : '未设随访');
+    h += '<div class="s-card" data-act="open-patient" data-id="' + p.id + '">' +
+      '<div class="pbody">' +
+      '<div class="s-l1"><span class="nm">' + esc(p.name) + '</span>' +
+      '<span class="s-flag' + (p.status === '失访' ? '' : ' pri') + '">' + esc(p.status) + '</span>' +
+      (p.mrn ? '<span class="s-meta">' + esc(p.mrn) + '</span>' : '') + '</div>' +
+      '<div class="s-dg">' + esc(p.diagnosis || '') + '</div>' +
+      '<div class="s-sub">' + (planned ? '共完成 ' + dn + '/' + planned + ' 次 · ' : '') + fuTxt + '</div>' +
+      '</div></div>';
+  });
+  $('view').innerHTML = h + '<div style="height:60px"></div>';
+}
+
 /* ================= 渲染：患者详情 ================= */
 
 /* 「治疗进度 + 个人日历」（v0.14.2 从 renderPatientPage 抽出成函数）。
@@ -3028,12 +3327,20 @@ function renderDone() {
      ② 它是「每日高频查看」的内容，值得有独立函数名，便于测试直接驱动。
    ★ 卡片顺序调整时必须与 courseManageCard / timelineHtml 的相对位置一起考虑（见 N 组）。 */
 function patientProgressCards(p, tot, dn, accDose, end, sched, missY) {
+  if (!p.startDate || !tot) return patientProgressUnscheduledCard();
+  return patientProgressCard(p, tot, dn, accDose, end, sched, missY) + patientCalHtml(p, sched);
+}
+
+/* 未排程提示卡（v0.22.0 从 patientProgressCards 的早退分支抽出，简洁版也用它） */
+function patientProgressUnscheduledCard() {
+  return '<div class="card"><div class="section-title">治疗日历</div>' +
+    '<div class="hint">请先填写「放疗开始日期」与「总次数」，系统将自动排程并生成日历。</div>' +
+    '<div class="btnrow"><button class="btn sm addbtn" data-act="edit-patient">去填写</button></div></div>';
+}
+
+/* 治疗进度卡（原 patientProgressCards 的上半段，HTML 与之前逐字一致） */
+function patientProgressCard(p, tot, dn, accDose, end, sched, missY) {
   var h = '';
-  if (!p.startDate || !tot) {
-    return '<div class="card"><div class="section-title">治疗日历</div>' +
-      '<div class="hint">请先填写「放疗开始日期」与「总次数」，系统将自动排程并生成日历。</div>' +
-      '<div class="btnrow"><button class="btn sm addbtn" data-act="edit-patient">去填写</button></div></div>';
-  }
   var boost = parseInt(p.boostFractions, 10) || 0;
   var totAll = totalFractionsOf(p);
   var planned = plannedCount(p);
@@ -3067,8 +3374,12 @@ function patientProgressCards(p, tot, dn, accDose, end, sched, missY) {
     (p.pauses && p.pauses.length ? '<button class="btn sm" data-act="list-pauses">查看中断（' + p.pauses.length + '）</button>' : '') +
     (p.extras && p.extras.length ? '<button class="btn sm" data-act="list-extras">查看加照（' + p.extras.length + '）</button>' : '') +
     '</div></div>';
+  return h;
+}
 
-  /* 个人日历 */
+/* 个人日历（v0.22.0 从 patientProgressCards 的下半段抽出成函数；HTML 与之前逐字一致） */
+function patientCalHtml(p, sched) {
+  var h = '';
   var y = view.calY, m = view.calM;
   var byDate = {};
   sched.forEach(function (x) { byDate[x.date] = x; });
@@ -3115,6 +3426,75 @@ function patientProgressCards(p, tot, dn, accDose, end, sched, missY) {
   return h;
 }
 
+/* 简洁版患者详情「首屏」（v0.22.0）：
+   hero 卡（床号 + 姓名 + 性别年龄住院号 + 诊断 + 编辑）→ 大数字进度卡 → 两列参数表 + 折叠的排程调整按钮
+   → 个人日历（patientCalHtml，与经典版同一个函数）。
+   所有按钮 data-act 与经典版同名（edit-patient / bed-edit / verify-edit / add-pause …），动作层零改动。 */
+function patientSlimTop(p, tot, dn, accDose, end, sched, missY) {
+  var h = '';
+  var sub = [];
+  if (p.sex) sub.push(esc(p.sex));
+  if (p.age) sub.push(esc(p.age) + '岁');
+  if (p.mrn) sub.push(esc(p.mrn));
+  h += '<div class="card"><div class="s-hero">' + bedBigHtml(p) +
+    '<div class="s-hmain"><div class="s-hnm">' + esc(p.name) +
+    (sub.length ? '<span class="s-hsub">' + sub.join(' · ') + '</span>' : '') + '</div>' +
+    '<div class="s-dg">' + esc(p.diagnosis || '—') + (p.purpose ? ' · ' + esc(p.purpose) : '') + '</div></div>' +
+    '<button class="btn sm" data-act="edit-patient">编辑</button>' +
+    '</div></div>';
+
+  if (!p.startDate || !tot) {
+    return h + patientProgressUnscheduledCard() + patientCalHtml(p, sched);
+  }
+  var boost = parseInt(p.boostFractions, 10) || 0;
+  var totAll = totalFractionsOf(p);
+  var planned = plannedCount(p);
+  var stopped = stoppedShortOf(p);
+  var dosePer = parseFloat(p.dosePerFraction) || 0;
+  var planDose = totAll * dosePer;
+  var pct = Math.min(100, planned ? dn / planned * 100 : 0);
+  h += '<div class="card">' +
+    '<div class="s-prog-h"><span class="s-lbl">治疗进度</span><span class="s-prog-n">' + dn + ' / ' + planned + ' 次</span></div>' +
+    '<div class="s-prog-num"><b>' + accDose.toFixed(1) + '</b><em>Gy' + (planDose ? ' / ' + planDose.toFixed(1) + ' Gy' : '') + '</em>' +
+    (end ? '<span class="s-prog-end">' + (p.stopDate ? '止于 ' : '预计 ') + mdLabel(end) + '</span>' : '') + '</div>' +
+    '<div class="s-bar lg' + (dn >= planned * 0.95 ? ' warn' : '') + '"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="s-prog-meta">' + (p.treatDays || []).map(function (d) { return WEEKDAYS[d]; }).join(' · ') +
+    (dosePer ? ' · ' + dosePer + ' Gy/次' : '') +
+    (boost ? ' · 加量 ' + boost + ' 次' : '') + '</div>' +
+    (p.stopDate ? '<div class="s-prog-meta" style="color:var(--danger)">已提前终止：最后治疗日 ' + dateOnly(p.stopDate) + '，未执行 ' + stopped + ' 次</div>' : '') +
+    (missY.length ? '<div class="s-warn" style="margin:8px 0 0">⚠ 排程涉及 ' + missY.join('、') + ' 年，暂无节假日数据，已按周一~周五估算</div>' : '') +
+    '</div>';
+
+  var bedTxt = (String(p.ward || '').trim() || String(p.bedNo || '').trim())
+    ? ((p.ward ? esc(p.ward) + ' · ' : '') + (p.bedNo ? esc(p.bedNo) + ' 床' : ''))
+    : '未设置';
+  var rowBtns =
+    '<button class="btn sm" data-act="add-pause">＋ 中断/调整</button>' +
+    '<button class="btn sm" data-act="add-extra">＋ 加照</button>' +
+    '<button class="btn sm" data-act="add-boost">' + (boost ? '改加量（现有 ' + boost + ' 次）' : '＋ 加量') + '</button>' +
+    (p.stopDate
+      ? '<button class="btn sm" data-act="cancel-stop">取消终止（恢复原计划）</button>'
+      : '<button class="btn sm danger" data-act="add-stop">提前终止</button>') +
+    (p.pauses && p.pauses.length ? '<button class="btn sm" data-act="list-pauses">查看中断（' + p.pauses.length + '）</button>' : '') +
+    (p.extras && p.extras.length ? '<button class="btn sm" data-act="list-extras">查看加照（' + p.extras.length + '）</button>' : '');
+
+  h += '<div class="card"><div class="s-kv" style="margin-top:0">' +
+    '<div><span>处方</span><b>' + (p.totalDose ? esc(p.totalDose) + ' Gy / ' + esc(p.fractions) + ' 次' : '—') + '</b></div>' +
+    '<div><span>技术</span><b>' + esc(p.technique || '—') + '</b></div>' +
+    '<div><span>主管</span><b>' + esc(p.physician || '—') + '</b></div>' +
+    '<div><span>定位</span><b>' + (p.simDate ? dateOnly(p.simDate) : '—') + (p.position ? ' · ' + esc(p.position) : '') + '</b></div>' +
+    '<div><span>开始</span><b>' + dateOnly(p.startDate) + '</b></div>' +
+    '<div><span>床位</span><b>' + bedTxt + '</b><button class="btn sm" data-act="bed-edit" data-id="' + esc(p.id) + '">改</button></div>' +
+    '<div class="full"><span>放疗验证</span><b>' + verifySummaryHtml(p) + '</b></div>' +
+    '</div>' +
+    '<details class="s-details"><summary>调整排程（中断 / 加照 / 加量 / 提前终止）</summary>' +
+    '<div class="btnrow">' + rowBtns + '</div></details>' +
+    '</div>';
+
+  h += patientCalHtml(p, sched);
+  return h;
+}
+
 function renderPatientPage() {
   var p = getPatient(view.pid);
   if (!p) { view.page = 'tab'; render(); return; }
@@ -3129,36 +3509,42 @@ function renderPatientPage() {
   var missY = (p.startDate && tot) ? missingHolidayYears(p.startDate, end || p.startDate) : [];
   var h = '';
 
-  h += '<div class="card"><div class="hero"><div class="badgebox"><div class="b">' + esc(p.name ? p.name.slice(0, 2) : '—') + '</div><div class="t">' + esc(p.mrn || '') + '</div></div>' +
-    '<div><div class="pname">' + esc(p.name) + '</div><div style="margin-top:2px"><span class="chip">' + esc(p.status) + '</span>' +
-    '</div></div></div>' +
-    /* ★ v0.17.0：床号/病区放**卡片最顶部**并给「改」按钮（用户要求：方便快速设置）。
-       动机：床位是最常变的字段（转床、调整），而原先只能走
-       「患者状态 → 编辑患者信息 → 基本信息节 → 找到床号」四步；
-       交班时临时改个床要翻半页，非常别扭。
-       这里直接内联一个只改床位的轻量弹层（bed-edit），不动整张患者表单 ——
-       既快，也避免"为了改一个字段打开 18 个字段的表单"带来的误改风险。
-       无床号时也**照常渲染这一行**（显示「未设置床号」+ 「设置」按钮），
-       否则"没床号的人反而找不到设置入口"，入口会时有时无。 */
-    bedQuickRow(p) +
-    '<div class="kv"><div class="k">诊断</div><div class="v">' + esc(p.diagnosis || '—') + '</div></div>' +
-    '<div class="kv"><div class="k">放疗目的</div><div class="v">' + esc(p.purpose || '—') + '</div></div>' +
-    '<div class="kv"><div class="k">技术</div><div class="v">' + esc(p.technique || '—') + '</div></div>' +
-    '<div class="kv"><div class="k">处方</div><div class="v">' + (p.totalDose ? esc(p.totalDose) + ' Gy / ' + esc(p.fractions) + ' 次' + (p.dosePerFraction ? '（' + esc(p.dosePerFraction) + ' Gy/次）' : '') : '—') + '</div></div>' +
-    (p.physician ? '<div class="kv"><div class="k">主管医生</div><div class="v">' + esc(p.physician) + '</div></div>' : '') +
-    (p.simDate ? '<div class="kv"><div class="k">定位日期</div><div class="v">' + dateOnly(p.simDate) + (p.position ? ' · ' + esc(p.position) : '') + '</div></div>' : '') +
-    '</div>';
+  /* v0.22.0：简洁版换「首屏排版」（hero + 大数字进度 + 两列参数），经典版原样不变。
+     下方所有区块（治疗管理 / 时间轴 / 副反应 / 随访 / 备注 / 状态）两版共用。 */
+  if (uiSlim()) {
+    h += patientSlimTop(p, tot, dn, accDose, end, sched, missY);
+  } else {
+    h += '<div class="card"><div class="hero"><div class="badgebox"><div class="b">' + esc(p.name ? p.name.slice(0, 2) : '—') + '</div><div class="t">' + esc(p.mrn || '') + '</div></div>' +
+      '<div><div class="pname">' + esc(p.name) + '</div><div style="margin-top:2px"><span class="chip">' + esc(p.status) + '</span>' +
+      '</div></div></div>' +
+      /* ★ v0.17.0：床号/病区放**卡片最顶部**并给「改」按钮（用户要求：方便快速设置）。
+         动机：床位是最常变的字段（转床、调整），而原先只能走
+         「患者状态 → 编辑患者信息 → 基本信息节 → 找到床号」四步；
+         交班时临时改个床要翻半页，非常别扭。
+         这里直接内联一个只改床位的轻量弹层（bed-edit），不动整张患者表单 ——
+         既快，也避免"为了改一个字段打开 18 个字段的表单"带来的误改风险。
+         无床号时也**照常渲染这一行**（显示「未设置床号」+ 「设置」按钮），
+         否则"没床号的人反而找不到设置入口"，入口会时有时无。 */
+      bedQuickRow(p) +
+      '<div class="kv"><div class="k">诊断</div><div class="v">' + esc(p.diagnosis || '—') + '</div></div>' +
+      '<div class="kv"><div class="k">放疗目的</div><div class="v">' + esc(p.purpose || '—') + '</div></div>' +
+      '<div class="kv"><div class="k">技术</div><div class="v">' + esc(p.technique || '—') + '</div></div>' +
+      '<div class="kv"><div class="k">处方</div><div class="v">' + (p.totalDose ? esc(p.totalDose) + ' Gy / ' + esc(p.fractions) + ' 次' + (p.dosePerFraction ? '（' + esc(p.dosePerFraction) + ' Gy/次）' : '') : '—') + '</div></div>' +
+      (p.physician ? '<div class="kv"><div class="k">主管医生</div><div class="v">' + esc(p.physician) + '</div></div>' : '') +
+      (p.simDate ? '<div class="kv"><div class="k">定位日期</div><div class="v">' + dateOnly(p.simDate) + (p.position ? ' · ' + esc(p.position) : '') + '</div></div>' : '') +
+      '</div>';
 
-  /* ★★ 卡片顺序（v0.14.2，B 组）：把「每天都要看」的放到前面。
-     ① 基本信息（患者是谁、诊断、处方）
-     ② 治疗进度 + 个人日历 —— 今天做到第几次、还剩几次（每日高频）
-     ③ 治疗管理与概况 —— 全部录入与修改入口
-     ④ 全程治疗时间轴 —— 病历式回顾（浏览）
-     ⑤ 副反应追踪 → ⑥ 随访管理 → ⑦ 备注 → ⑧ 患者状态
-     ★ ③ 必须在 ④ 之前：时间轴空态文案写的是「可回上方『治疗管理与概况』继续录入」，
-       顺序反了这句话就指向错误方向（N 组断言锁定）。
-     治疗进度与个人日历合并渲染，故顺序调整时二者必须一起移动。 */
-  h += patientProgressCards(p, tot, dn, accDose, end, sched, missY);
+    /* ★★ 卡片顺序（v0.14.2，B 组）：把「每天都要看」的放到前面。
+       ① 基本信息（患者是谁、诊断、处方）
+       ② 治疗进度 + 个人日历 —— 今天做到第几次、还剩几次（每日高频）
+       ③ 治疗管理与概况 —— 全部录入与修改入口
+       ④ 全程治疗时间轴 —— 病历式回顾（浏览）
+       ⑤ 副反应追踪 → ⑥ 随访管理 → ⑦ 备注 → ⑧ 患者状态
+       ★ ③ 必须在 ④ 之前：时间轴空态文案写的是「可回上方『治疗管理与概况』继续录入」，
+         顺序反了这句话就指向错误方向（N 组断言锁定）。
+       治疗进度与个人日历合并渲染，故顺序调整时二者必须一起移动。 */
+    h += patientProgressCards(p, tot, dn, accDose, end, sched, missY);
+  }
 
   /* 治疗管理与概况（全部操作入口；必须在时间轴之前） */
   h += courseManageCard(p);
@@ -6566,6 +6952,9 @@ function bind() {
     'export-raw': function () { exportRawData(); },
     /* v0.21.0：日历「未来 14 天日程」折叠开关（默认收起，仅会话内记忆） */
     'cal-upcoming-toggle': function () { view.calUpcomingOpen = !view.calUpcomingOpen; render(); },
+    /* v0.22.0：顶栏「简洁版 / 原版」切换 —— 只换排版（render 走另一套渲染函数），
+       数据一个字节都不动；选择记在 radiotherapy.uimode（默认 classic） */
+    'ui-toggle': function () { uiModeSet(uiSlim() ? 'classic' : 'slim'); render(); },
     /* v0.21.0：全局 AI 对话页 */
     'ai-chat-send': function () { aiChatSend(); },
     'ai-chat-ex': function (el) {
@@ -6623,7 +7012,7 @@ function wardSearchLive(kw) {
   var groups = wardGroups(all.filter(function (p) { return wardMatch(p, view.wardKw); }));
   var cnt = groups.reduce(function (n, g) { return n + g.items.length; }, 0);
   var listEl = $('wardList');
-  if (listEl) listEl.innerHTML = wardCardsHtml(groups);
+  if (listEl) listEl.innerHTML = uiSlim() ? wardCardsSlimHtml(groups) : wardCardsHtml(groups);
   var cntEl = $('wardCount');
   if (cntEl) cntEl.textContent = view.wardKw ? cnt + '/' + all.length : String(cnt);
   var clrEl = $('wardClear');
@@ -7383,6 +7772,8 @@ function showUpdateBar() {
 /* ================= 初始化 ================= */
 function init() {
   load();
+  /* v0.22.0：读取界面模式（默认 classic）。放在 load() 之后、render() 之前 */
+  uiModeLoad();
   bind();
   /* 每次冷启动都从主标签页开始：不依赖 view 变量声明的默认值，也防止将来有人
      给 view 加上持久化后，刷新后直接落在「无标签栏」的详情页/设置页（v0.13.2 修复）。
@@ -7474,4 +7865,4 @@ init();
 </script>
 </body>
 </html>
-<!-- release: v0.21.0 AI 导入改为单一多模态模型；既往治疗纳入手术/化疗/内分泌并进治疗时间轴；新增全局 AI 对话页（💬，改字段/加备注/补疗程，确认后才写入）；日历「未来 14 天日程」默认折叠 -->
+<!-- release: v0.22.0 新增「简洁版」界面（顶栏「简洁版 / 原版」切换，默认原版；两版共用同一份数据与动作，不迁移数据） -->
