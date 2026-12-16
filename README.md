@@ -242,6 +242,24 @@
 配置步骤见设置页内的引导。Token 只需 `gist` 权限：
 Classic token 勾选 `gist`；Fine-grained token 把 `Gists` 设为 Read and write。
 
+## 安卓返回键 / 侧滑返回 = 回上一级（v0.20.0）
+
+在安卓手机上使用本应用（装到桌面的 PWA 也一样）时，按系统的返回键或从屏幕侧边滑一下返回，
+**会回到应用内的上一级，而不是直接退回桌面**：
+
+| 当前所在 | 返回后 |
+|---|---|
+| 任意弹层（编辑患者、添加患者、某天的名单…） | 关闭弹层，回到打开它的那一页 |
+| 患者详情页 | 回到进入前的页面（在治 / 日历 / 待办） |
+| 设置页 | 回到设置前的标签页 |
+| 标签页（待办 / 在治 / 日历 / 完成） | 再返回就交给系统（退出应用） |
+
+- 顶部左上角的 **‹** 按钮和系统返回完全等价
+- 在弹层里点「查看」进详情页，返回直接回到弹层打开前的那一页，不会先闪回弹层
+- 切换标签页、翻月、搜床号都**不**占返回步数
+- 只在浏览器历史里记一个「层级号」，**不新增任何 localStorage 键、不改数据结构**，老数据完全兼容
+- 手机浏览器的「后退再前进」也能正常回到原处；越到首屏再返回才退出应用
+
 ## 四个标签页
 
 | 标签 | 作用 |
@@ -294,7 +312,7 @@ Classic token 勾选 `gist`；Fine-grained token 把 `Gists` 设为 Read and wri
 > 1. `bash dev-tools/release.sh "改动说明"` —— 应用本体上 GitHub Pages
 > 2. `bash dev-tools/pack-asset.sh`，再由智能体把包上传到**项目资产（网盘）**
 
-**发布用 `dev-tools/release.sh`，它会自动递增 `sw.js` 里的 `CACHE` 版本号（当前 `radiotherapy-v30`）、
+**发布用 `dev-tools/release.sh`，它会自动递增 `sw.js` 里的 `CACHE` 版本号（当前 `radiotherapy-v42`）、
 跑完测试再推送，并轮询确认 Pages 已生效** —— 不递增版本号的话，已安装到桌面的用户会停留在旧版本。
 
 ```bash
@@ -309,8 +327,8 @@ bash dev-tools/pack-asset.sh        # 校验 → 打包到 /workspace/RTmanager-
 
 发布前会自动跑两道门禁：
 
-- 回归测试（`dev-tools/`，共 **1,826 项断言**，18 个套件 + `qa-audit`，全部只读取 `index.html`，不修改源码）
-- 兼容性门禁 `test-compat.js`（62 项）—— 拦截会让老用户丢数据或导致 PWA 装不上的改动
+- 回归测试（`dev-tools/`，共 **2,021 项断言**，20 个套件，全部只读取 `index.html`，不修改源码）
+- 兼容性门禁 `test-compat.js`（63 项）—— 拦截会让老用户丢数据或导致 PWA 装不上的改动
 
 ```bash
 node test-compat.js                 # 兼容性门禁：键名 / 迁移 / 只补不丢 / PWA 资源完整
@@ -318,7 +336,8 @@ node qa-audit.js                    # 缺陷修复验收（108 项，覆盖 12 �
 node test-sync.js                   # 云同步全链路（模拟 GitHub API，81 项）
 node test-autosync.js               # 定时自动同步（132 项，含空数据/冲突/失败等安全边界）
 node test-settings-sync.js          # 设置层云同步：节假日/调休/模板/治疗日（86 项）
-node test-caltodo-verify.js         # 日历人数统计 / 待办收窄 / 放疗验证 / 标签栏显隐（124 项，含按钮点击回归）
+node test-caltodo-verify.js         # 日历人数统计 / 待办收窄 / 放疗验证 / 标签栏显隐（226 项，含按钮点击回归 + 防溢出 CSS）
+node test-backnav.js                # 安卓系统返回键 / 侧滑返回逐级回上一级（44 项，含 History 桩）
 node test-course.js                 # 治疗疗程（手术/化疗/放疗）与全程治疗时间轴（350 项）
 node test-*.js                      # 排程 / 迁移 / 合并 / 随访 / 模板 / AI / SW ...
 node qa-perf.js                     # 渲染耗时与存储占用探针

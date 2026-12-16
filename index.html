@@ -410,7 +410,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 var LS_KEY = 'radiotherapy.v1';
 var SNAP_PREFIX = 'radiotherapy.snap.';
 var SNAP_KEEP = 7;
-var APP_VERSION = '0.19.1';
+var APP_VERSION = '0.20.0';
 
 var SEXES = ['男', '女'];
 var PURPOSES = ['根治性', '术后辅助', '术前新辅助', '姑息性'];
@@ -2502,14 +2502,15 @@ function render() {
   maybeSnapshot();
   updateDots();
   syncChrome();                       /* 先统一 chrome，再分派页面（早退分支也已被覆盖） */
-  if (view.page === 'settings') { renderSettingsPage(); return; }
-  if (view.page === 'patient') { renderPatientPage(); return; }
+  if (view.page === 'settings') { renderSettingsPage(); navAfterRender(); return; }
+  if (view.page === 'patient') { renderPatientPage(); navAfterRender(); return; }
   $('title').textContent = '放疗患者管理';
   if (view.tab === 'todo') renderTodo();
   else if (view.tab === 'cal') renderOverallCal();
   else if (view.tab === 'done') renderDone();
   else renderWard();
   document.querySelectorAll('.tabbar button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === view.tab); });
+  navAfterRender();                   /* v0.20.0：页面变了就对齐历史（含 renderPatientPage 早退回 tab 的分支） */
 }
 
 function updateDots() {
@@ -3307,6 +3308,7 @@ function sheetActionsHtml(actions) {
 
 function openSheet(o) {
   sheetCtx = o;
+  sheetOpen = true; navSync();          /* v0.20.0：弹层是「新的一级」→ 压一条历史 */
   $('sheetTitle').textContent = o.title || '';
   $('sheetBody').innerHTML = o.body || '';
 
@@ -3333,7 +3335,25 @@ function openSheet(o) {
   requestAnimationFrame(function () { $('mask').classList.add('show'); $('sheet').classList.add('show'); });
   if (o.afterRender) o.afterRender();
 }
-function closeSheet() { reopenSheet = null; $('mask').classList.remove('show'); $('sheet').classList.remove('show'); setTimeout(function () { $('mask').hidden = true; sheetCtx = null; }, 220); }
+function closeSheet() {
+  reopenSheet = null; sheetOpen = false;
+  /* v0.20.0：关弹层 = 退掉「弹层」那一级。但有的调用点是
+     「closeSheet(); view.page='patient'; render();」（弹层里点查看进详情）——
+     关的当下 view 还是旧页面，若立刻按当前 view 对齐会先退一级、再被详情压一级（多出重复层）。
+     所以真正的层级对齐放在**下一拍**（setTimeout 0）：等本函数返回、调用点把 view 改完、
+     render() 也走完之后，界面已定型，再按「现在在哪」一次性对齐：
+       · 还是原来那屏 → 退一级回原页面；
+       · 换成了新页面 → 弹层那级原地替换成新页面；
+       · 又开了新弹层（弹层→弹层）→ openSheet 的 navSync 已经同步替换，这里快照一致、什么都不做。 */
+  if (navBuilt) setTimeout(navSettle, 0);
+  $('mask').classList.remove('show'); $('sheet').classList.remove('show');
+  setTimeout(function () { $('mask').hidden = true; sheetCtx = null; }, 220);
+}
+/* 关弹层后的落定对齐（见 closeSheet 注释）。幂等：多次调用只有第一次会改层级。 */
+function navSettle() {
+  if (!navBuilt) return;
+  navSync();
+}
 function sheetValues() {
   var out = {};
   document.querySelectorAll('#sheetBody [name]').forEach(function (el) {
@@ -5547,8 +5567,196 @@ function shiftCal(n) {
   view.calY = y; view.calM = m; render();
 }
 
+/* ================= 导航历史：安卓系统返回键 / 侧滑返回（v0.20.0） =================
+
+   ★ 问题：应用是单页应用，页面切换只改 view 变量，始终停在 history 的**同一个条目**上。
+     安卓（含 PWA 桌面图标启动）的系统返回键 / 侧滑手势 = 浏览器的「后退」，
+     历史里没有上一条 → 直接退出应用回桌面。
+
+   ★ 解法：每进入新的一级（打开弹层、进患者详情、进设置页），往 History 压一条记录；
+     系统返回键触发 popstate → 把界面恢复到上一条记录对应的样子。
+     历史里**始于**应用启动的那一条，所以一路返回到它时系统才会退出应用 ——
+     这与「返回键 = 回到上一级」的直觉一致。
+
+   ★★ 数据兼容：不动 localStorage 的任何键、不往 state 加字段 ——
+     纯内存 + History API，老数据零影响。环境不支持 History API（旧宿主 / 无 history 的测试桩）
+     时自动降级为无操作，应用照常工作，只是返回键行为退回旧样子。
+
+   ★ 模型
+     navStack = [界面快照...]，下标 = 层级号（写在 history.state.__rt 里）。
+       · 快照只记 { page, tab, pid, sheet }，不记弹层内容 ——
+         好几层一路返回时，用户要回到的是「当时那一屏页面」，不是把旧表单原样复原。
+       · 只有进新一级、或退一级，才会改历史指针；同页内的临时动作（翻月、搜床号、
+         保存后重绘）不压层，否则要按几十次返回才退得出去。
+       · 同级替换（tab 之间换标签、弹层之间互跳、弹层里点查看进详情）：replaceState，
+         不压层、不留「前进」分支。
+     navIdx = 当前所在地层级号。**历史指针只由下面两处改**：
+       · navJump(i)：我们主动挪（回退/恢复），挪完用 navPending 记下「等来的 popstate
+         是回声，忽略」；
+       · navOnPop()：用户按的系统返回键，以 history.state.__rt 为准（浏览器已挪过了）。 */
+var navStack = null;                 /* [界面快照...]；下标 = 层级号 */
+var navIdx = 0;                      /* 当前所在的层级下标 */
+var navPending = [];                 /* 我们触发 history.go/back 后，预期会收到的 popstate 回声（逐个消耗） */
+var navBuilt = false;                /* init() 里 navBoot() 置 true 后才接管 popstate */
+var sheetOpen = false;               /* 弹层是否处于打开状态（closeSheet 的 220ms 收尾前就置 false） */
+
+/* 当前界面快照 */
+function navSnap() {
+  return { page: view.page, tab: (view.page === 'tab' ? view.tab : null),
+    pid: (view.page === 'patient' ? view.pid : null), sheet: !!sheetOpen };
+}
+function navSame(a, b) {
+  return !!a && !!b && a.page === b.page && (a.tab || null) === (b.tab || null) &&
+    (a.pid || null) === (b.pid || null) && !!a.sheet === !!b.sheet;
+}
+/* 我们主动把历史指针挪到 i 层（相对当前差 diff 步）。
+   ★ 若当前已在该层（diff 0）什么都不做；越界（要退到不存在的层）也不做 ——
+     浏览器里越界的 back 会直接退出应用，绝不能发出去。 */
+function navGoto(i) {
+  if (i === navIdx || i < 0 || i >= navStack.length) return false;
+  var diff = i - navIdx;
+  /* ★ 先把界面/层级切到目标，再发 history.go —— 顺序关键：
+     若先 go，紧跟的 render→navSync 会在「层级还是旧值」时看到新界面，误判成新开一级。 */
+  navIdx = i;
+  navRestore(navStack[i]);
+  navPending.push(i);                /* 预期会来一个 popstate 回声，内容是「已经回到 i」 */
+  try { history.go(diff); } catch (e) { navPending.pop(); }
+  return true;
+}
+function navInit() {
+  navStack = [navSnap()];
+  navIdx = 0;
+  try { history.replaceState({ __rt: 0 }, ''); } catch (e) { }
+}
+
+/* 界面变了（页面切换 / 弹层打开或关闭）后调用：让快照栈与 history 对齐。
+   一律同步执行 —— 链式操作也天然按序；popstate 的异步回声靠 navPending 区分。 */
+function navSync() {
+  if (!navBuilt) return;
+  var s = navSnap();
+  var cur = navStack[navIdx];
+  if (navSame(s, cur)) return;                   /* 没变（同标签刷新、保存后重绘、纯数据变更） */
+
+  /* ① 弹层是最新打开的一级 */
+  if (s.sheet) {
+    if (cur && cur.sheet) {
+      /* 弹层 → 弹层（同步面板→同步设置）：同级替换 */
+      navStack[navIdx] = s;
+      try { history.replaceState({ __rt: navIdx }, ''); } catch (e) { }
+    } else {
+      navStack.length = navIdx + 1;              /* 前进分支作废（浏览器里 pushState 也会截断） */
+      navStack.push(s); navIdx = navStack.length - 1;
+      try { history.pushState({ __rt: navIdx }, ''); } catch (e) { }
+    }
+    return;
+  }
+
+  /* ② cur 是弹层、界面已非弹层（弹层被关掉了）。分两种：
+       a) 界面 = 上一层 → 退掉弹层那级，指针回上一层（普通的关弹层）；
+       b) 界面是新的（弹层里点「查看」进详情）→ 弹层那级原地换成新界面，不叠层。 */
+  if (cur && cur.sheet) {
+    var back = navStack[navIdx - 1];
+    if (back && navSame(s, back)) {
+      /* 回到上一层：快照栈丢掉弹层那条，**history 指针 real back 一格**
+         ★ 只 replaceState 不够：history 里还留着弹层那条记录，用户再按返回会先回到
+           「已经关掉的弹层」那一级（空弹层/同页），要多按一次才回得到上一页。 */
+      navStack.length = navIdx;
+      navIdx = navIdx - 1;
+      navPending.push(navIdx);                   /* 预期一个回声音：已回到 navIdx */
+      try { history.back(); } catch (e) { navPending.pop(); }
+    } else {
+      /* 弹层关了、界面换成了新页面（弹层里「查看」进详情）：弹层那级原地替换成新界面 */
+      navStack[navIdx] = s;
+      try { history.replaceState({ __rt: navIdx }, ''); } catch (e) { }
+    }
+    return;
+  }
+
+  /* ③ 同一级：tab 之间换标签 —— 原地替换，不压层 */
+  if (cur && cur.page === 'tab' && s.page === 'tab') {
+    navStack[navIdx] = s;
+    try { history.replaceState({ __rt: navIdx }, ''); } catch (e) { }
+    return;
+  }
+  /* ④ 进到新的一级（界面里从来没有「往回走」的分支会走到这里 ——
+     往回走只走 navGoto/navOnPop，它们恢复后快照与当前完全一致） */
+  navStack.length = navIdx + 1;
+  navStack.push(s); navIdx = navStack.length - 1;
+  try { history.pushState({ __rt: navIdx }, ''); } catch (e) { }
+}
+
+/* render() 收尾时调用（含 renderPatientPage 早退回 tab 的分支：那次递归 render 会对齐） */
+function navAfterRender() {
+  if (!navBuilt) return;
+  navSync();
+}
+
+/* 由快照恢复界面（系统返回键 / 顶部 ‹ 最终都走这里）。
+   弹层被收起时只收视觉、不走 closeSheet（closeSheet 会再触发 navSync 导致多退一层）。 */
+function navRestore(s) {
+  if (!s) return;
+  var hadSheet = sheetOpen;           /* 只看同步标志（sheetCtx 要等 220ms 收尾才清） */
+  sheetOpen = false;
+  if (hadSheet) {
+    reopenSheet = null;
+    $('mask').classList.remove('show'); $('sheet').classList.remove('show');
+    setTimeout(function () { $('mask').hidden = true; sheetCtx = null; }, 220);
+  }
+  view.page = s.page;
+  view.pid = s.pid;
+  if (s.page === 'tab') view.tab = s.tab || view.tab;
+  render();
+}
+
+/* 系统返回键 / 侧滑 / 浏览器后退 → popstate。
+   ★ 认 history.state.__rt（浏览器挪到哪一条就是哪一条），不靠猜。 */
+function navOnPop() {
+  if (!navBuilt) return;
+  if (navPending.length) {
+    /* 这是我们自己 navGoto 发出的回声：已提前把界面/层级改好了，这里只消耗掉 */
+    navPending.shift();
+    var exp = history.state && typeof history.state.__rt === 'number' ? history.state.__rt : navIdx;
+    if (exp !== navIdx) { navIdx = exp; }         /* 极少见：我们挪的与浏览器到的不是同一条 → 以浏览器为准 */
+    return;
+  }
+  var st = null;
+  try { st = history.state; } catch (e) { }
+  var i = (st && typeof st.__rt === 'number') ? st.__rt : 0;
+  if (i < 0) i = 0;
+  if (i >= navStack.length) i = navStack.length - 1;
+  if (i === navIdx && navSame(navSnap(), navStack[i])) return;
+  navIdx = i;
+  navRestore(navStack[i]);
+}
+
+/* 顶部 ‹ 按钮：等同系统返回（有上一级就退一级；弹层开着先关弹层）
+   ★ 弹层开着时：关弹层后它那一级已退掉、指针回到原页面，这一步只收视觉；
+     若关完还要再退，用户再点一次 ‹（和系统返回键语义一致：一次返回只做一件事）。 */
+function navBack() {
+  /* ★ 只看 sheetOpen（同步标志，closeSheet 一进来就置 false）。
+     不能看 sheetCtx：它在 220ms 收尾定时器里才清空 —— 刚关完弹层马上再点 ‹ 会误判成「弹层还开着」。 */
+  if (sheetOpen) { closeSheet(); return; }
+  if (navIdx > 0) navGoto(navIdx - 1);
+}
+
+/* init() 里调用（首屏 render 之后） */
+function navBoot() {
+  if (navStack === null) navInit();
+  navBuilt = true;
+  try {
+    window.addEventListener('popstate', navOnPop);
+    /* 页面从前进/后退缓存恢复：按 history.state 对齐一次界面 */
+    window.addEventListener('pageshow', function (ev) {
+      if (!ev || !ev.persisted) return;
+      var st = null; try { st = history.state; } catch (e) { }
+      var i = (st && typeof st.__rt === 'number') ? st.__rt : 0;
+      if (i >= 0 && i < navStack.length && i !== navIdx) { navIdx = i; navRestore(navStack[i]); }
+    });
+  } catch (e) { }
+}
+
 function bind() {
-  $('btnBack').addEventListener('click', function () { view.page = 'tab'; render(); });
+  $('btnBack').addEventListener('click', function () { navBack(); });
   /* 进入设置页时清空 view.pid：设置是全局语境，避免「随访模板库 → 套用」
      误改到上一次打开的患者（BUG-07） */
   $('btnData').addEventListener('click', function () { view.page = 'settings'; view.pid = null; render(); });
@@ -6633,6 +6841,7 @@ function init() {
     view.tab = dm ? (['todo', 'ward', 'cal', 'done'][parseInt(dm[1], 10) - 1] || 'todo') : 'todo';
   }
   render();
+  navBoot();                       /* v0.20.0：首屏画完后再挂 popstate（此后系统返回键 = 回上一级，不再直接退出） */
   showDataNotice();
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     navigator.serviceWorker.register('./sw.js').then(function (reg) {
