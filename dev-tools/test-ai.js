@@ -315,7 +315,12 @@ function withFetch(plan, fn) {
   const zhipu = AI_PROVIDERS.find(p => p.key === 'zhipu');
   ok(!!zhipu.vision, '智谱预设含图片模型');
   const ds = AI_PROVIDERS.find(p => p.key === 'deepseek');
-  ok(ds.vision === '', 'DeepSeek 标记为不支持图片');
+  /* ★ v0.21.0：不再区分「文字模型 / 图片模型」—— 每家预设只给一个模型名。 */
+  ok(!!ds.vision, '★ DeepSeek 预设带默认模型名（v0.21.0 起统一单模型）', ds.vision);
+  ok(typeof aiModelOf === 'function', 'aiModelOf 存在');
+  ok(aiModelOf({ model: 'x' }) === 'x', '★ aiModelOf 取 model 字段');
+  ok(aiModelOf({ model: '', visionModel: 'y' }) === 'y', '★ aiModelOf 兜底取旧 visionModel（兼容旧配置）');
+  ok(aiModelOf({ model: '  m1  ' }) === 'm1', 'aiModelOf 去首尾空白');
   ok(defaultAiPrompt().indexOf(String(new Date().getFullYear())) >= 0, '提示词含当前年份（用于推断无年份日期）');
   /* ★ v0.17.0：15 → 14（移除 planStatus）。 */
   ok(AI_FIELDS.length === 14, '覆盖 14 个患者字段', AI_FIELDS.length);
@@ -330,7 +335,59 @@ function withFetch(plan, fn) {
   ok(prompt.indexOf('otherTreatments') >= 0, '★ 提示词包含 otherTreatments 提取说明');
   ok(prompt.indexOf('靶向') >= 0 && prompt.indexOf('免疫') >= 0, '★ 提示词点名靶向/免疫等常见类型');
   ok(prompt.indexOf('输出空数组') >= 0, '★ 提示词要求无则输出空数组（不要编造）');
-  ok(prompt.indexOf('把手术、化疗、放疗写进') >= 0, '★★ 提示词明确排除手术/化疗/放疗（避免重复录入）');
+  /* ★ v0.21.0：口径反转 —— 既往治疗必须纳入手术/化疗/内分泌，只有放疗仍排除 */
+  ok(prompt.indexOf('手术') >= 0 && prompt.indexOf('内分泌') >= 0 && prompt.indexOf('化疗') >= 0,
+    '★★ 提示词明确要求提取手术 / 化疗 / 内分泌（v0.21.0）');
+  ok(prompt.indexOf('"kind"') >= 0 || prompt.indexOf('kind 填') >= 0, '★ 提示词要求输出 kind 字段（区分手术/化疗/其他）');
+  ok(prompt.indexOf('不要把手术') < 0 && prompt.indexOf('把手术、化疗、放疗写进') < 0,
+    '★★ 旧口径「排除手术/化疗」已移除（不再漏识别）');
+  ok(prompt.indexOf('放疗写进 otherTreatments') >= 0, '★ 放疗仍排除在 otherTreatments 之外（排程另有主字段）');
+  ok(prompt.indexOf('来曲唑') >= 0 || prompt.indexOf('他莫昔芬') >= 0, '★ 提示词点名内分泌药物（口服药易被忽略）');
+  /* 13a' v0.21.0：既往治疗的 kind 落库 —— 手术 / 化疗 / 内分泌（其他）各自成疗程 */
+  {
+    const ls = normalizeAiOtherList([
+      { kind: 'surgery', title: '乳腺癌改良根治术', date: '2023-11-20' },
+      { kind: 'chemo', title: 'AC 方案化疗', startDate: '2024-01-05', cycles: [{ n: 1, startDate: '2024-01-05' }] },
+      { title: '来曲唑内分泌治疗', startDate: '2024-03-01' }
+    ]);
+    ok(ls.length === 3, '★ 三条既往治疗全部保留', ls.length);
+    ok(ls[0].kind === 'surgery' && ls[0].date === '2023-11-20' && ls[0].cycles.length === 0,
+      '★★ 手术落成 surgery 单日期节点（无周期）', JSON.stringify(ls[0]));
+    ok(ls[1].kind === 'chemo' && ls[1].cycles.length === 1, '★ 化疗落成 chemo 且保留周期', JSON.stringify(ls[1].kind));
+    ok(ls[2].kind === 'other' && ls[2].title === '来曲唑内分泌治疗',
+      '★★ 未给 kind 时按名称兜底为 other（内分泌不被丢）', JSON.stringify(ls[2]));
+  }
+  /* 13b' v0.21.0：kind 缺失/未知时的兜底判定，且 kind=radio 被显式挡掉 */
+  {
+    ok(aiCourseKindOf('surgery', '') === 'surgery' && aiCourseKindOf('手术', '') === 'surgery', 'aiCourseKindOf 认 surgery/手术');
+    ok(aiCourseKindOf('chemo', '') === 'chemo' && aiCourseKindOf('', 'AC方案化疗') === 'chemo', 'aiCourseKindOf 认 chemo 与「化疗」标题');
+    ok(aiCourseKindOf('', '肺癌肺叶切除术') === 'surgery', '★ 无 kind 时「…切除术」判为手术');
+    ok(aiCourseKindOf('', '来曲唑内分泌治疗') === 'other', '无 kind 时内分泌归 other');
+    ok(aiCourseKindOf('radio', '放疗') === 'other' && aiCourseKindOf('', '放疗') === 'other',
+      '★★ kind=radio 不生成放疗疗程（放疗不入既往治疗，避免与排程重复）');
+    ok(aiCourseKindOf(null, null) === 'other', '空输入不崩，回落 other');
+  }
+  /* 13c' v0.21.0：外科手术与内分泌治疗都要出现在治疗时间轴 */
+  {
+    const p = { name: '丙', courses: normalizeAiOtherList([
+      { kind: 'surgery', title: '乳腺癌改良根治术', date: '2023-11-20' },
+      { title: '来曲唑内分泌治疗', startDate: '2024-03-01' }
+    ]) };
+    const tl = treatmentTimeline(p);
+    const txt = JSON.stringify(tl);
+    ok(txt.indexOf('乳腺癌改良根治术') >= 0, '★★ 手术进入治疗时间轴');
+    ok(txt.indexOf('来曲唑内分泌治疗') >= 0, '★★ 内分泌治疗进入治疗时间轴');
+  }
+  /* 13d' v0.21.0：文本往返保留 kind 与 regimen */
+  {
+    const back = parseAiOtherText(aiOtherTextOf({ otherTreatments: normalizeAiOtherList([
+      { kind: 'surgery', title: '肺叶切除术', date: '2022-06-01' },
+      { kind: 'chemo', title: 'TP方案化疗', startDate: '2022-07-01', regimen: 'TP' }
+    ]) }));
+    ok(back.ok && back.list.length === 2, '往返条数不丢', back.ok ? back.list.length : back.err);
+    ok(back.ok && back.list[0].kind === 'surgery', '★ 往返保留 kind=surgery', back.ok ? back.list[0].kind : '');
+    ok(back.ok && back.list[1].regimen === 'TP', '★ 往返保留 regimen', back.ok ? back.list[1].regimen : '');
+  }
   ok(typeof normalizeAiOtherList === 'function', 'normalizeAiOtherList 存在');
   ok(typeof parseAiOtherText === 'function', 'parseAiOtherText 存在');
   ok(typeof aiOtherTextOf === 'function', 'aiOtherTextOf 存在');

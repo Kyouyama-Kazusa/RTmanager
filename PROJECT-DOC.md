@@ -311,7 +311,15 @@ o.otherTreatments = normalizeAiOtherList(r.otherTreatments)   // 独立搬运
 链路：
 
 1. `defaultAiPrompt()` 增加 `otherTreatments` 提取说明（含目标结构、近义字段容忍、
-   无则输出 `[]`、明确排除手术/化疗/放疗以免重复录入）；
+   无则输出 `[]`）；
+   > **★ v0.21.0 口径反转**：旧提示词写「不要把手术、化疗写进 otherTreatments」，
+   > 结果手术与内分泌治疗常被整条漏掉。现在要求**手术（`kind:"surgery"`）、化疗
+   > （`kind:"chemo"`）、靶向/免疫/内分泌/介入/中医/支持治疗（`kind:"other"`）全部提取**，
+   > 只有**放疗**仍排除（放疗排程另有主字段，避免重复）。`aiCourseKindOf()` 负责把
+   > 模型给的 `kind`（surgery/手术/chemo/化疗…）归一，缺失或未知时按名称正则兜底
+   > （含「切除术/根治术」判手术、「化疗」判化疗）；`kind:"radio"` 被显式挡回 `other`，
+   > 绝不生成 radio 疗程。手术落成**单日期节点**（`date` + `cycles: []`），
+   > 时间轴首行即可见。
 2. `normalizeAiOtherList(raw)` 把模型输出规整成 `courses[kind=other]` 直接可吃的形状：
    容忍 `title`/`name`/`type` 与 `cycles`/`courses` 等近义字段名、
    把单次用药从 cycle 级就地合成 `doses`、日期统一成 ISO、数值清洗，
@@ -826,6 +834,48 @@ dueDate = 基准日 + offsetN × offsetUnit
 
 月度统计里，`始`/`终` 按**人**去重，`治疗中` 按**人次**计。
 
+### 4.7 全局 AI 对话（v0.21.0）
+
+顶栏 💬 进入 `view.page = 'aichat'` 的独立页，用自然语言修改 / 管理已录入的数据。
+
+**核心安全设计：两阶段（先方案、后执行）**
+1. 请求：`aiRequest(cfg, messages)`（多轮底座；`aiChat` 只是它的单轮薄包装）。
+   messages = system 提示词 + 历史（**只发文本**）+ 本轮
+   `【患者数据】<aiChatRoster() 的 JSON>
+
+【用户】原文`。
+   - `aiChatRoster()`：在治患者给全字段 + 备注（内容截 100 字）+ 疗程摘要；
+     归档患者**只给 id/姓名/住院号/病区床号/状态**（不把整库塞进提示词）。
+2. 模型只输出 `{"reply":"...","actions":[...]}`。`aiChatParseReply` 容错：
+   markdown 代码块、单个 op、直接给 actions 数组（**数组必须先于 object 分支判断**）。
+3. `aiChatPrepare(actions)` 逐条校验 → `{list, preview, skipped}`：
+   - 支持的 op：`update`（16 个白名单字段）、`status`、`note_add` / `note_update` /
+     `note_delete`、`course_add`、`course_delete`
+   - `patientId` 必须命中真实 id（模型编的 id → 「没找到该患者」）；按姓名匹配时
+     **同名多人直接报错**不瞎猜
+   - 字段值走 `aiChatCastField`：性别/目的/技术走 `matchEnum`，年龄/次数取数字，
+     剂量取小数，日期归一成 `YYYY-MM-DD`，姓名不许改空；无法识别 → 该字段跳过并提示
+   - 未知 op / 未知字段 / 非法状态 / 空备注 → 写进 `skipped`，界面会说明「已忽略」
+4. 界面把 `list` 渲染成「待确认的修改（N 项）」卡片 + 可读预览（`aiChatPreviewText`：
+   「修改「张三」：床号：12 → 15」）。**此阶段一个字段都不写**。
+5. 点「✓ 确认执行」→ `aiChatApply(list)` 逐条 `aiChatApplyOne` 后 `save()`；
+   点「取消」→ 只标记 `dismissed`。已执行 / 已取消的卡片不再可点。
+
+**不落库**：`aiChatLog` / `aiChatBusy` / `aiChatSeq` 是内存变量，刷新即清；不新增
+localStorage 键，不改 `LS_KEY` / `SCHEMA_VERSION`。请求带序号 `aiChatSeq`，
+清空对话后到达的旧响应会被丢弃。
+
+**导航**：`aichat` 是一种新的 page（`navSnap()` 里 tab/pid 均为 null），
+进入时 `navSync` 压一层，系统返回 / ‹ 回到进入前的页面（含患者详情的 pid）。
+
+### 4.8 日历「未来 14 天日程」默认折叠（v0.21.0）
+
+`renderOverallCal()` 的 `upcoming` 区块改为 `<div class="calup" id="calUpcoming" hidden>`，
+标题右侧放「▸ 展开 / ▾ 收起」按钮（`data-act="cal-upcoming-toggle"`，状态存
+`view.calUpcomingOpen`，**只存内存**）。折叠**不等于不渲染** —— 明细仍在 DOM 里，
+只是被 `.calup[hidden]{display:none}` 隐藏（`hidden` 属性在带 `display:flex` 的
+容器上会被 CSS 覆盖而失效，故必须显式写 `[hidden]{display:none}`）。
+
 ---
 
 ## 五、技术栈与依赖
@@ -921,7 +971,7 @@ bash dev-tools/release.sh "这次改了什么"
 
 | 步骤 | 内容 |
 |---|---|
-| 1/5 | 回归测试 20 个套件（含兼容性门禁） |
+| 1/5 | 回归测试 21 个套件（含兼容性门禁） |
 | 2/5 | 跨日期扫描（排程相关套件 × 4 个日期） |
 | 3/5 | **自动递增** `sw.js` 的 `CACHE` 版本号（仅应用资源有改动时） |
 | 4/5 | `git commit` + `git push` |
@@ -1238,7 +1288,7 @@ v0.1 的「暂停」在新版语义里由 `pauses` 中断区间表达，所以�
 
 **规则**：任何改动都要跑测试；**涉及兼容性的改动还要做故障注入**。
 
-**20 个套件 / 2,021 项断言**全部只读 `index.html`，用 DOM 打桩 + `eval` 加载源码。
+**21 个套件 / 2,195 项断言**全部只读 `index.html`，用 DOM 打桩 + `eval` 加载源码。
 
 **最关键的一条经验**（踩过两次坑）：
 
@@ -1316,7 +1366,7 @@ function todayItemOf(p) { ... }        // 简单函数：一行说明即可
 - [ ] 动了云同步协议吗？→ 检查老备份/老应用双向兼容，且 **Token 与密码没进 payload**
 - [ ] 有没有遍历 `followupPlans` 时忘了过滤 `TEMPLATE` 影子行？
 - [ ] 有没有重复逻辑可以收口到一个函数？
-- [ ] 20 套件全绿（约 2,021 项断言）？跨日期扫描全绿？
+- [ ] 21 套件全绿（约 2,195 项断言）？跨日期扫描全绿？
 - [ ] 改同步逻辑的话，做故障注入了吗？
 - [ ] 走 `release.sh` 发布，缓存号已递增？
 

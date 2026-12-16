@@ -279,6 +279,28 @@ function wait(ms) { return new Promise(r => _setTimeout(r, ms || 260)); }
   navBack(); Hist.flush();
   ok(view.page === 'tab' && view.tab === 'ward', '再点 ‹：回上一页', nowSnap());
 
+  /* ---------------- J2. 全局 AI 对话页（v0.21.0）：独立一层，返回回原页 ---------------- */
+  group('J2. AI 对话页（v0.21.0）');
+  pressTab('cal');
+  view.calY = 2026; view.calM = 10; render();
+  /* 顶部 💬 的点击监听在桩里是空操作 → 用与其回调等价的状态切换 */
+  view.page = 'aichat'; render();
+  ok(view.page === 'aichat', '进入 AI 对话页');
+  ok(Hist.length === 2, '★ 进对话页压了 1 条历史', Hist.length);
+  sysBack();
+  ok(view.page === 'tab' && view.tab === 'cal', '★★ 系统返回键：从 AI 对话页回到原标签页（日历）', nowSnap());
+  ok(getEl('btnAi').hidden === false, '回到标签页后 💬 恢复显示');
+  /* 从患者详情进对话页再返回：必须回到**同一位患者**的详情，而不是列表 */
+  pressTab('ward');
+  fire('open-patient', { id: P1.id });
+  view.page = 'aichat'; render();
+  ok(Hist.length === 3, '详情 → 对话页：再压 1 层', Hist.length);
+  ok(getEl('btnBack').hidden === false && getEl('tabbar').hidden === true, '对话页：‹ 可见、标签栏隐藏');
+  sysBack();
+  ok(view.page === 'patient' && view.pid === P1.id, '★★ 从对话页返回：回到原患者详情（pid 不丢）', nowSnap());
+  sysBack();
+  ok(view.page === 'tab' && view.tab === 'ward', '再返回：回到标签页', nowSnap());
+
   /* ---------------- K. 数据兼容：不新增任何 localStorage 键 ---------------- */
   group('K. 不碰本机数据');
   ok(!Object.keys(store).some(k => /nav|history/i.test(k)), '★ 没有写入任何导航相关的 localStorage 键', Object.keys(store));

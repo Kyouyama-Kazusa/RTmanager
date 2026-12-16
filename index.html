@@ -373,6 +373,27 @@ button,input,select,textarea{font:inherit;color:inherit}
 .holitem .nm{flex:1}
 .holitem .x{flex:0 0 auto;border:0;background:transparent;color:var(--danger);font-size:16px;cursor:pointer;padding:4px 6px}
 
+/* ---------- v0.21.0：日历「未来 14 天日程」默认折叠 ---------- */
+.calup[hidden]{display:none}
+
+/* ---------- v0.21.0：全局 AI 对话页 ---------- */
+.aic-log{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.aic-msg{display:flex}
+.aic-msg.me{justify-content:flex-end}
+.aic-body{max-width:88%;display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.aic-bub{max-width:100%;padding:9px 12px;border-radius:14px;background:#fff;box-shadow:var(--shadow);font-size:15px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+.aic-msg.me .aic-bub{background:var(--pri);color:#fff}
+.aic-act{width:100%;background:var(--warn-soft);border:1px solid #f0d9b5;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.6}
+.aic-act ul{margin:4px 0 2px;padding-left:18px}
+.aic-act li{margin:2px 0;word-break:break-word}
+.aic-act-t{font-weight:600;color:var(--warn)}
+.aic-act.done{background:var(--ok-soft);border-color:#cfe2dc;color:var(--pri)}
+.aic-act.dismissed{background:#f2f4f7;border-color:var(--line);color:var(--sub)}
+.aic-in textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;background:#fff;outline:none;min-height:58px;resize:vertical}
+.aic-in textarea:focus{border-color:var(--pri)}
+.aic-ex{display:flex;flex-wrap:wrap;gap:6px}
+.aic-ex button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:12px;color:var(--pri);cursor:pointer}
+
 /* ---------- 平板 / 电脑：居中为手机宽度 ---------- */
 @media (min-width:700px){
   body{max-width:560px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
@@ -385,6 +406,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 <header class="topbar">
   <button class="iconbtn" id="btnBack" hidden>‹</button>
   <h1 id="title">放疗患者管理</h1>
+  <button class="iconbtn" id="btnAi" title="AI 对话">💬</button>
   <button class="iconbtn" id="btnData">⋯</button>
 </header>
 <main id="view"></main>
@@ -410,7 +432,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 var LS_KEY = 'radiotherapy.v1';
 var SNAP_PREFIX = 'radiotherapy.snap.';
 var SNAP_KEEP = 7;
-var APP_VERSION = '0.20.0';
+var APP_VERSION = '0.21.0';
 
 var SEXES = ['男', '女'];
 var PURPOSES = ['根治性', '术后辅助', '术前新辅助', '姑息性'];
@@ -873,13 +895,15 @@ function setMakeupAsWorkday(b) { lsSet('radiotherapy.makeupWorkday', b); saveSet
    兼容 OpenAI Chat Completions 协议，可对接任意服务商（含本地 Ollama）。
    注意：使用 AI 识别意味着材料内容会发送给所选服务商，请在合规前提下使用。 */
 
-/* 预设服务商（均实测支持浏览器直连） */
+/* ★ v0.21.0：不再区分「文本模型 / 图片模型」——统一用一个「模型」（多模态模型可同时识图，
+   用户日常用 DeepSeek 多模态模型直接识别图文）。预设里保留 vision 字段仅作历史数据与旧版本兼容，
+   界面只填一个 model；visionModel 仍照写一份（= model），保证旧版本/旧备份读得到。 */
 var AI_PROVIDERS = [
   { key: 'zhipu', name: '智谱 GLM', note: '有免费多模态模型', url: 'https://open.bigmodel.cn/api/paas/v4/chat/completions', model: 'glm-4-flash', vision: 'glm-4v-flash' },
   { key: 'dashscope', name: '通义千问', note: '阿里云百炼', url: 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions', model: 'qwen-plus', vision: 'qwen-vl-max' },
   { key: 'siliconflow', name: '硅基流动', note: '多模型聚合', url: 'https://api.siliconflow.cn/v1/chat/completions', model: 'Qwen/Qwen2.5-7B-Instruct', vision: 'Qwen/Qwen2.5-VL-72B-Instruct' },
   { key: 'moonshot', name: 'Moonshot Kimi', note: '', url: 'https://api.moonshot.cn/v1/chat/completions', model: 'moonshot-v1-8k', vision: 'moonshot-v1-8k-vision-preview' },
-  { key: 'deepseek', name: 'DeepSeek', note: '不支持图片', url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat', vision: '' },
+  { key: 'deepseek', name: 'DeepSeek', note: '多模态模型可直接识图', url: 'https://api.deepseek.com/chat/completions', model: 'deepseek-chat', vision: 'deepseek-chat' },
   { key: 'ollama', name: 'Ollama 本地', note: '数据不出本机', url: 'http://localhost:11434/v1/chat/completions', model: 'qwen2.5:7b', vision: 'qwen2.5vl:7b' },
   { key: 'custom', name: '自定义', note: '填任意 OpenAI 兼容地址', url: '', model: '', vision: '' }
 ];
@@ -975,19 +999,34 @@ function defaultAiPrompt() {
     '   totalDose 总剂量（只要数字，单位 Gy）；fractions 总次数（只要数字）；dosePerFraction 单次剂量（只要数字）\n' +
     '   simDate 定位日期（YYYY-MM-DD）；startDate 放疗开始日期（YYYY-MM-DD，若写「X月X日开始」请转成日期）\n' +
     '6. 日期只有月日没有年份时，按当前年份 ' + new Date().getFullYear() + ' 推断\n\n' +
-    '其他治疗（otherTreatments）—— 除手术、化疗、放疗之外的治疗，用于完整还原病程：\n' +
-    '   凡是材料里出现的靶向治疗、免疫治疗、内分泌治疗、介入治疗、中医中药、\n' +
-    '   支持治疗（升白/止吐/营养等）、射频消融、粒籽植入等，都要提取。\n' +
+    /* ★ v0.21.0：既往治疗口径修正 —— 旧提示词写「不要把手术、化疗写进 otherTreatments」，
+       结果手术/化疗被整条排除、内分泌治疗常被漏掉（用户反馈：只识别出化疗/靶向/免疫）。
+       现在明确：手术 kind=surgery、化疗 kind=chemo、靶向/免疫/内分泌等 kind=other，
+       全部进 otherTreatments（前端按 kind 落成 courses 的 surgery/chemo/other 三类，
+       都会出现在治疗时间轴上）。放疗仍排除（排程由主字段管理）。 */
+    '既往治疗（otherTreatments）—— 除放疗以外的全部既往治疗，用于完整还原病程与治疗时间轴：\n' +
+    '   以下类别都要逐项提取，**一项都不能漏**：\n' +
+    '     · 手术：如 乳腺癌改良根治术、肺癌肺叶切除术、胃癌根治术（kind 填 "surgery"）\n' +
+    '     · 化疗：如 AC 方案化疗、紫杉醇+顺铂化疗（kind 填 "chemo"）\n' +
+    '     · 靶向治疗、免疫治疗、内分泌治疗、介入治疗、中医中药、支持治疗（升白/止吐/营养等）、\n' +
+    '       射频消融、粒籽植入（kind 填 "other"）\n' +
+    '   ★ 内分泌治疗（他莫昔芬、来曲唑、阿那曲唑、依西美坦、戈舍瑞林、比卡鲁胺等口服药）\n' +
+    '     常写在「既往史 / 用药史 / 长期口服药」里，也必须提取 —— 不要因为不是输液就忽略。\n' +
+    '   ★ 手术必须单独成条并写清术式与日期；只看到「有手术史」不够，要把术式写进 title。\n' +
     '   每位患者一个数组 otherTreatments，元素结构：\n' +
-    '   {"title":"名称（如 奥希替尼靶向治疗 / PD-1免疫治疗）",\n' +
+    '   {"kind":"surgery 或 chemo 或 other",\n' +
+    '    "title":"名称（手术写术式，如 乳腺癌改良根治术；化疗写方案，如 AC 方案化疗；\n' +
+    '             其他写 奥希替尼靶向治疗 / 来曲唑内分泌治疗 / PD-1免疫治疗）",\n' +
     '    "startDate":"开始日期 YYYY-MM-DD 或 \\"\\"", "endDate":"结束日期或 \\"\\"",\n' +
+    '    "regimen":"方案名，如 AC / TP，没有填 \\"\\"",\n' +
     '    "cycles":[{"n":1,"startDate":"YYYY-MM-DD 或 \\"\\"","drug":"药物/措施名或 \\"\\"",\n' +
     '               "dose":"剂量数字或 \\"\\"","unit":"单位如 mg / mg/m2 / 次 或 \\"\\"","note":"或 \\"\\""}],\n' +
     '    "note":"方案说明、周期数、疗效评价等，或 \\"\\""}\n' +
-    '   - 材料里没写其他治疗时，otherTreatments 输出空数组 []，不要编造\n' +
+    '   - kind 只能取 "surgery"（手术）/ "chemo"（化疗）/ "other"（其余）；拿不准就按名称判断\n' +
+    '   - 材料里没写既往治疗时，otherTreatments 输出空数组 []，不要编造\n' +
     '   - 只能确定名称、无法确定日期或用药时，仍要输出该条，日期与用药留空\n' +
     '   - 一次给药一条 cycles 元素；若材料只说「共X程」而无具体日期，可输出一条 cycles 并把周期数写在 note\n' +
-    '   - **不要**把手术、化疗、放疗写进 otherTreatments';
+    '   - **不要**把放疗写进 otherTreatments（放疗排程由主字段 startDate / fractions 管理）';
 }
 
 function aiConfig() {
@@ -1002,7 +1041,14 @@ function aiConfig() {
   };
 }
 function setAiConfig(o) { lsSet('radiotherapy.ai', o); }
-function aiReady() { var c = aiConfig(); return !!(c.baseUrl && c.model); }
+/* ★ v0.21.0：单一模型取用 —— 文字与图片都用同一个模型（多模态）。
+   老配置里可能只有 visionModel（旧版「图片模型」）有值，故 model 为空时回落到它，
+   保证升级后老用户的配置依然可用（数据不改、不丢）。 */
+function aiModelOf(c) {
+  c = c || aiConfig();
+  return String(c.model || c.visionModel || '').trim();
+}
+function aiReady() { var c = aiConfig(); return !!(c.baseUrl && aiModelOf(c)); }
 function aiProviderPreset(key) {
   for (var i = 0; i < AI_PROVIDERS.length; i++) if (AI_PROVIDERS[i].key === key) return AI_PROVIDERS[i];
   return AI_PROVIDERS[AI_PROVIDERS.length - 1];
@@ -1043,15 +1089,14 @@ function extractJson(s) {
 }
 
 /* 调用大模型。content 为字符串或（含图片时的）内容块数组 */
-function aiChat(cfg, userContent, opts) {
+/* 统一的 Chat Completions 请求（v0.21.0 抽出：AI 对话页要传完整多轮 messages）。
+   messages 由调用方给全（含 system）；请求体与错误处理与原先的 aiChat 完全一致。 */
+function aiRequest(cfg, messages, opts) {
   opts = opts || {};
   var body = {
-    model: opts.model || cfg.model,
-    messages: [
-      { role: 'system', content: cfg.prompt || defaultAiPrompt() },
-      { role: 'user', content: userContent }
-    ],
-    temperature: 0.1,
+    model: opts.model || aiModelOf(cfg),
+    messages: messages,
+    temperature: (opts.temperature == null ? 0.1 : opts.temperature),
     max_tokens: opts.maxTokens || 4000
   };
   var headers = { 'Content-Type': 'application/json' };
@@ -1088,6 +1133,15 @@ function aiChat(cfg, userContent, opts) {
     }
     throw err;
   });
+}
+
+/* 调用大模型（单轮：system + user）。content 为字符串或（含图片时的）内容块数组 */
+function aiChat(cfg, userContent, opts) {
+  opts = opts || {};
+  return aiRequest(cfg, [
+    { role: 'system', content: opts.system || cfg.prompt || defaultAiPrompt() },
+    { role: 'user', content: userContent }
+  ], opts);
 }
 
 /* 枚举值别名表：AI 常返回行业内说法，需映射到表单选项，否则会被清空要求人工重填 */
@@ -1174,6 +1228,23 @@ function normalizeAiPatients(raw) {
 /* 把模型给出的「其他治疗」规整成 courses[kind=other] 能直接吃下的形状。
    容错优先：字段名允许近义（title/name/type、cycles/courses），
    数值与日期一律清洗成目标格式，无法确定的留空 —— 宁缺勿错，交人工复核。 */
+/* ★ v0.21.0：把「既往治疗」的类别判成 courses 的 kind —— surgery / chemo / other。
+   优先认 AI 给的 kind（surgery/chemo/other，也认中文「手术/化疗」）；
+   没给或给不出时按名称关键词兜底（「…根治术」「…切除术」→ surgery，「…化疗」→ chemo）。
+   放疗不属于既往治疗（其排程由主字段 startDate/fractions 管），模型误给也按 other 落，
+   绝不生成 radio 疗程（否则会把时间轴上所有放疗事件的标题都改掉）。 */
+function aiCourseKindOf(kindRaw, title) {
+  var k = String(kindRaw == null ? '' : kindRaw).trim().toLowerCase();
+  if (k === 'surgery' || k === '手术' || k === 'operation') return 'surgery';
+  if (k === 'chemo' || k === 'chemotherapy' || k === '化疗') return 'chemo';
+  if (k === 'radio' || k === 'radiotherapy' || k === '放疗') return 'other';  /* 放疗不入既往治疗 */
+  /* 空 kind 或未知 kind：按名称兜底（模型有时只给名称、或把名称塞进 type） */
+  var t = String(title || '');
+  if (/手术|切除术|根治术|成形术|造瘘/.test(t)) return 'surgery';
+  if (/化疗/.test(t)) return 'chemo';
+  return 'other';
+}
+
 function normalizeAiOtherList(raw) {
   var arr = [];
   if (Array.isArray(raw)) arr = raw;
@@ -1199,6 +1270,7 @@ function normalizeAiOtherList(raw) {
   arr.forEach(function (t) {
     if (!t || typeof t !== 'object') return;
     var title = clean(t.title || t.name || t.type);
+    var kind = aiCourseKindOf(t.kind || t.type, title);   /* v0.21.0：手术/化疗/其他 三类 */
     var cys = Array.isArray(t.cycles) ? t.cycles : (Array.isArray(t.courses) ? t.courses : []);
     var cycles = [];
     cys.forEach(function (cy, i) {
@@ -1227,18 +1299,29 @@ function normalizeAiOtherList(raw) {
       });
     });
     cycles.sort(function (a, b) { return a.n - b.n; });
-    var startD = cleanDate(t.startDate);
+    var startD = cleanDate(t.startDate || t.date);
     var endD = cleanDate(t.endDate);
     if (!startD && cycles.length) startD = cycles[0].startDate || '';
     if (!endD && cycles.length) endD = cycles[cycles.length - 1].endDate || '';
     if (!title && !cycles.length && !clean(t.note)) return;      /* 全空条目丢弃 */
-    out.push({
-      id: uid('co'), kind: 'other',
-      title: title || '其他治疗',
-      site: '', date: startD, startDate: startD, endDate: endD,
-      regimen: clean(t.regimen || t.scheme), radioRef: false,
-      note: clean(t.note), createdVia: 'ai', cycles: cycles
-    });
+    if (kind === 'surgery') {
+      /* 手术：单日期节点，无周期结构（与手动「手术」疗程同形，时间轴才有对应事件） */
+      out.push({
+        id: uid('co'), kind: 'surgery',
+        title: title || '手术',
+        site: '', date: startD, startDate: startD, endDate: '',
+        regimen: '', radioRef: false,
+        note: clean(t.note), createdVia: 'ai', cycles: []
+      });
+    } else {
+      out.push({
+        id: uid('co'), kind: kind,             /* chemo 或 other（靶向/免疫/内分泌…） */
+        title: title || (kind === 'chemo' ? '化疗' : '其他治疗'),
+        site: '', date: startD, startDate: startD, endDate: endD,
+        regimen: clean(t.regimen || t.scheme), radioRef: false,
+        note: clean(t.note), createdVia: 'ai', cycles: cycles
+      });
+    }
   });
   return out;
 }
@@ -2361,7 +2444,8 @@ function buildTodo() {
 }
 
 /* ================= 渲染：框架 ================= */
-var view = { page: 'tab', tab: 'ward', pid: null, calY: 0, calM: 0, tlDesc: false, tlOpen: {}, wardKw: '' };
+var view = { page: 'tab', tab: 'ward', pid: null, calY: 0, calM: 0, tlDesc: false, tlOpen: {}, wardKw: '',
+  calUpcomingOpen: false, aiChatInput: '' };   /* v0.21.0：日历未来14天折叠态（默认收起）、AI 对话输入草稿 */
 
 /* ================= 在治页：搜索与排序（v0.16.0）=================
    ★ 为什么搜索/排序状态放在 view 而不落库：
@@ -2492,10 +2576,12 @@ function bedQuickRow(p) {
    任何一个分支漏写就会留下「标签栏消失」这类缺陷（v0.13.2 修复）。
    页面从 bfcache 恢复时也会调用它（见 pageshow 钩子），故必须是幂等的、且只依赖 view。 */
 function syncChrome() {
-  var isTab = (view.page !== 'patient' && view.page !== 'settings');
+  var isTab = (view.page === 'tab');
   $('btnBack').hidden = isTab;
   $('btnData').hidden = !isTab;
   $('tabbar').hidden = !isTab;
+  /* v0.21.0：AI 对话页（全局页）由顶部 💬 进入；进入后隐藏 💬（页面内有 ‹ 返回） */
+  $('btnAi').hidden = (view.page === 'aichat');
 }
 
 function render() {
@@ -2504,6 +2590,7 @@ function render() {
   syncChrome();                       /* 先统一 chrome，再分派页面（早退分支也已被覆盖） */
   if (view.page === 'settings') { renderSettingsPage(); navAfterRender(); return; }
   if (view.page === 'patient') { renderPatientPage(); navAfterRender(); return; }
+  if (view.page === 'aichat') { renderAiChatPage(); navAfterRender(); return; }
   $('title').textContent = '放疗患者管理';
   if (view.tab === 'todo') renderTodo();
   else if (view.tab === 'cal') renderOverallCal();
@@ -2879,7 +2966,14 @@ function renderOverallCal() {
     }
   });
   if (upcoming.length) {
-    h += '<div class="section-title">未来 14 天日程 · ' + upcoming.length + ' 人次</div>';
+    /* ★ v0.21.0：默认折叠（用户：移动端下拉太长）。标题行常驻显示人次，点右侧按钮展开明细；
+       折叠用 hidden 属性隐藏明细容器（HTML 仍渲染 —— 既有断言/文本搜索不受影响，只是不占高度）。
+       view.calUpcomingOpen 为会话内状态，刷新后回到默认折叠。 */
+    var upOpen = !!view.calUpcomingOpen;
+    h += '<div class="section-title">' +
+      '<span>未来 14 天日程 · ' + upcoming.length + ' 人次</span>' +
+      '<button class="btn sm" data-act="cal-upcoming-toggle">' + (upOpen ? '▾ 收起' : '▸ 展开') + '</button></div>' +
+      '<div class="calup" id="calUpcoming"' + (upOpen ? '' : ' hidden') + '>';
     var g = {};
     upcoming.forEach(function (u) { (g[u.date] = g[u.date] || []).push(u); });
     Object.keys(g).forEach(function (ds) {
@@ -2898,6 +2992,7 @@ function renderOverallCal() {
                 : '<span class="chip sm">' + esc(u.p.status) + '</span>')) + '</div></div>';
         }).join('') + '</div>';
     });
+    h += '</div>';
   }
   $('view').innerHTML = h + '<div style="height:60px"></div>';
 }
@@ -3407,21 +3502,22 @@ function sheetAiConfig() {
       }).join('') + '</select></div>' +
       field('API 地址', textInput('baseUrl', c.baseUrl || preset.url, 'https://.../chat/completions')) +
       field('API Key', textInput('apiKey', c.apiKey, '粘贴你的 API Key', 'password')) +
-      '<div class="field2">' +
-      '<div class="field"><label>文本模型</label>' + textInput('model', c.model || preset.model, '如 deepseek-chat') + '</div>' +
-      '<div class="field"><label>图片模型</label>' + textInput('visionModel', c.visionModel || preset.vision, '支持识图的模型') + '</div>' +
-      '</div>' +
-      '<div class="hint" style="margin:-6px 0 12px">识别图片必须填「图片模型」（如 glm-4v-flash、qwen-vl-max）；留空则用文本模型，多数不支持图片</div>' +
+      /* v0.21.0：不再区分「文本模型 / 图片模型」—— 统一一个「模型」输入框。
+         多模态模型（如 DeepSeek 多模态版本、glm-4v-flash、qwen-vl-max）可同时识别文字与图片。 */
+      field('模型', textInput('model', aiModelOf(c) || preset.model, '如 deepseek-chat / glm-4v-flash / qwen-vl-max')) +
+      '<div class="hint" style="margin:-6px 0 12px">文字与图片都用这一个模型；选用多模态模型即可识图（不再区分「文字模型 / 图片模型」）。</div>' +
       field('提示词（高级，留空用内置）', areaInput('prompt', c.prompt, '留空即使用内置提示词（已按本应用字段优化）')) +
       '<div id="aiStatus" class="hint" style="margin-top:4px"></div>' +
       '<div class="btnrow"><button type="button" class="btn sm" data-act="ai-test">测试连接</button>' +
       '<button type="button" class="btn sm" data-act="ai-provider-fill">按服务商填充地址</button></div>',
     onSave: function (v) {
       if (!String(v.baseUrl || '').trim()) { toast('请填写 API 地址'); return false; }
-      if (!String(v.model || '').trim()) { toast('请填写文本模型'); return false; }
+      var md = String(v.model || '').trim();
+      if (!md) { toast('请填写模型'); return false; }
       setAiConfig({
         provider: v.provider || 'custom', baseUrl: String(v.baseUrl).trim(), apiKey: String(v.apiKey || '').trim(),
-        model: String(v.model).trim(), visionModel: String(v.visionModel || '').trim(), prompt: String(v.prompt || '').trim()
+        /* visionModel 照写一份 = model：v0.20.x 及更早的旧页面/旧备份读得到，兼容旧数据 */
+        model: md, visionModel: md, prompt: String(v.prompt || '').trim()
       });
       toast('已保存');
     }
@@ -3482,10 +3578,8 @@ function runAiParse(text, images) {
   var status = document.getElementById('aiStatus');
   var started = Date.now();
   var useVision = images.length > 0;
-  var model = useVision ? (cfg.visionModel || cfg.model) : cfg.model;
-  if (useVision && !cfg.visionModel) {
-    if (!confirm('未设置「图片模型」，将尝试用文本模型识别图片（多数模型不支持）。继续？')) return;
-  }
+  /* v0.21.0：文字与图片统一用同一个模型（多模态），不再要求单独填「图片模型」 */
+  var model = aiModelOf(cfg);
   var tick = setInterval(function () {
     if (status) status.textContent = '识别中… 已用 ' + Math.round((Date.now() - started) / 1000) + ' 秒';
   }, 1000);
@@ -3584,7 +3678,9 @@ function aiOtherTextOf(p) {
   if (!list.length) return '';
   return JSON.stringify(list.map(function (c) {
     return {
+      kind: c.kind || 'other',                 /* v0.21.0：往返保留类别（surgery / chemo / other） */
       title: c.title || '', startDate: c.startDate || '', endDate: c.endDate || '',
+      regimen: c.regimen || '',
       note: c.note || '',
       cycles: (c.cycles || []).map(function (cy) {
         return {
@@ -3690,21 +3786,23 @@ function openAiReview() {
       '<div class="field2">' +
       '<div class="field" style="margin-bottom:8px"><label>' + aiLabelHtml(p, 'startDate') + '</label>' + textInput(aiDraftKey(i, 'startDate'), p.startDate, '', 'date') + '</div>' +
       '<div class="field" style="margin-bottom:8px"><label>' + aiLabelHtml(p, 'position') + '</label>' + textInput(aiDraftKey(i, 'position'), p.position) + '</div></div>' +
-      /* ---- 其他治疗（靶向 / 免疫 / 内分泌 / 介入 / 中医 / 支持治疗…）----
+      /* ---- 既往治疗（手术 / 化疗 / 靶向 / 免疫 / 内分泌 / 介入 / 中医 / 支持治疗…）----
+         v0.21.0：由「其他治疗」扩为「既往治疗」—— 手术(kind=surgery)、化疗(kind=chemo) 也会
+         被识别并落成对应类别的疗程，全部出现在治疗时间轴上（此前只收靶向/免疫等，手术直接丢失）。
          嵌套数组用文本框承载，允许两种写法（见 parseAiOtherText）：
-         JSON 数组，或每行「名称 | 开始 | 结束 | 备注」的简写。
-         导入时统一走 normalizeAiOtherList 落成 courses[kind=other]。
+         JSON 数组（含 kind），或每行「名称 | 开始 | 结束 | 备注」的简写。
+         导入时统一走 normalizeAiOtherList 落成 courses[kind=surgery|chemo|other]。
          ★ 这段**不属于 AI_FIELDS**：AI_FIELDS 是扁平单值字段表，
            塞数组进去会破坏 aiRowEmpty/aiMissingOf/sheetValues 的单值假设，
            且 test-ai.js 对 AI_FIELDS.length 有硬编码断言。 */
       '<div class="field" style="margin-top:10px;margin-bottom:0">' +
-        '<label>其他治疗（靶向/免疫/内分泌/介入/中医/支持治疗等）' +
+        '<label>既往治疗（手术 / 化疗 / 靶向 / 免疫 / 内分泌 / 介入 / 中医 / 支持治疗等）' +
         '<span class="chip sm">可留空</span></label>' +
-        '<div class="hint" style="margin:4px 0 6px;line-height:1.7">按行填写「名称 | 开始日期 | 结束日期 | 备注」即可；' +
-        '也可粘贴完整 JSON（含逐次用药）。留空表示无其他治疗。</div>' +
-        areaInput(aiOtherKey(i), aiOtherTextOf(p), '如 奥希替尼靶向治疗 | 2026-03-01 |  | 80mg qd') +
+        '<div class="hint" style="margin:4px 0 6px;line-height:1.7">按行填写「名称 | 开始日期 | 结束日期 | 备注」即可（名称含「手术」「化疗」会自动归入对应类别，其余按其他治疗）；' +
+        '也可粘贴完整 JSON（含 kind 与逐次用药）。留空表示无既往治疗。</div>' +
+        areaInput(aiOtherKey(i), aiOtherTextOf(p), '如 来曲唑内分泌治疗 | 2024-03-01 |  | 口服；乳腺癌改良根治术 | 2023-11-20') +
         (p.otherErr ? '<div class="hint" style="color:var(--danger);margin-top:4px">格式有误：' + esc(p.otherErr) + '（原文已保留，请修正后再导入）</div>'
-          : (p.otherTreatments && p.otherTreatments.length ? '<div class="hint" style="margin-top:4px">已识别 <b>' + p.otherTreatments.length + '</b> 项其他治疗</div>' : '')) +
+          : (p.otherTreatments && p.otherTreatments.length ? '<div class="hint" style="margin-top:4px">已识别 <b>' + p.otherTreatments.length + '</b> 项既往治疗</div>' : '')) +
       '</div>' +
       '</div>';
   });
@@ -3739,7 +3837,7 @@ function commitAiDraft() {
     if (txt !== undefined) {
       var r = parseAiOtherText(txt);
       if (r.ok) o.otherTreatments = r.list;
-      else { o.otherTreatments = []; badOther.push('· 第 ' + (i + 1) + ' 位「' + (o.name || '（未填姓名）') + '」的其他治疗：' + r.err); }
+      else { o.otherTreatments = []; badOther.push('· 第 ' + (i + 1) + ' 位「' + (o.name || '（未填姓名）') + '」的既往治疗：' + r.err); }
     } else {
       o.otherTreatments = p.otherTreatments || [];
     }
@@ -3751,7 +3849,7 @@ function commitAiDraft() {
     return o;
   });
   if (badOther.length) {
-    alert('以下「其他治疗」内容格式有误，无法导入：\n\n' + badOther.join('\n') +
+    alert('以下「既往治疗」内容格式有误，无法导入：\n\n' + badOther.join('\n') +
       '\n\n请修正后再点「确认导入」。（文本框内容已保留，不会丢失）');
     return false;
   }
@@ -3789,7 +3887,7 @@ function commitAiDraft() {
   view.page = 'tab'; view.tab = 'ward'; render();
 
   var tip = '已导入 ' + added + ' 位：' + names.join('、');
-  if (otherTotal) tip += '；含 ' + otherTotal + ' 项其他治疗';
+  if (otherTotal) tip += '；含 ' + otherTotal + ' 项既往治疗';
   if (noName) tip += '；跳过 ' + noName + ' 条（无姓名）';
   toast(tip);
   if (noSchedule) {
@@ -3800,6 +3898,436 @@ function commitAiDraft() {
     }, 300);
   }
   return true;
+}
+
+/* ================= AI 对话：用自然语言修改 / 管理已录入的数据（v0.21.0） =================
+
+   设计要点（为什么要这样拆）：
+   1. **模型不能直接改数据**：它只能返回「受限操作列表 actions」，由前端逐项校验 →
+      在对话里显示「待确认的修改（N 项）」→ 用户点「确认执行」才真正写库。
+      模型说错话 / 幻觉出患者时，最多是一段没被确认的文本，不会污染数据。
+   2. **不改数据结构**：所有修改都写进现有 state（patients 的字段 / notes / courses），
+      不新增任何 localStorage 键、不改 LS_KEY / SCHEMA_VERSION；对话记录只在内存
+      （var aiChatLog），刷新即清空 —— 老数据与旧备份完全不受影响。
+   3. **只发必要上下文**：问「在治患者」的完整可编辑字段；已归档患者只给名单摘要
+      （id/姓名/病区床号/状态），避免整库塞进提示词。
+   4. 页面是一个独立 view.page='aichat'（顶部 💬 进、‹ / 系统返回键回），复用导航层级。 */
+
+var aiChatLog = [];          /* [{role:'user', text} | {role:'assistant', text, actions, preview, skipped, applied, dismissed}] */
+var aiChatBusy = false;      /* 正在等模型回复 */
+var aiChatSeq = 0;           /* 请求序号：清空对话后，旧请求的回复要丢弃 */
+
+/* 允许被 update 修改的字段（与患者表单的字段一一对应，不新增字段） */
+var AI_CHAT_FIELDS = ['name', 'mrn', 'sex', 'age', 'ward', 'bedNo', 'diagnosis', 'purpose', 'technique',
+  'physician', 'position', 'totalDose', 'fractions', 'dosePerFraction', 'simDate', 'startDate'];
+
+function aiChatFieldLabel(k) { return (AI_EXTRA_LABEL[k] || AI_FIELD_LABEL[k] || k); }
+
+/* 给模型的患者数据：在治患者给全字段 + 备注/疗程摘要；其余只给名单摘要 */
+function aiChatRoster() {
+  var out = [];
+  state.patients.forEach(function (p) {
+    var o = { id: p.id, name: p.name, mrn: p.mrn, ward: p.ward, bedNo: p.bedNo, status: p.status };
+    if (p.status === '在治') {
+      o.sex = p.sex; o.age = p.age; o.diagnosis = p.diagnosis;
+      o.startDate = p.startDate; o.fractions = p.fractions;
+      o.totalDose = p.totalDose; o.dosePerFraction = p.dosePerFraction;
+      o.simDate = p.simDate; o.purpose = p.purpose; o.technique = p.technique;
+      o.physician = p.physician; o.position = p.position;
+      o.notes = (p.notes || []).map(function (n) {
+        return { id: n.id, at: n.at || '', content: String(n.content || '').slice(0, 100) };
+      });
+      o.courses = (p.courses || []).map(function (c) {
+        return { id: c.id, kind: c.kind, title: c.title || '', date: (c.date || c.startDate || ''), note: String(c.note || '').slice(0, 60) };
+      });
+    }
+    out.push(o);
+  });
+  return out;
+}
+
+function aiChatSystemPrompt() {
+  return '你是放疗科「患者管理」应用的助理，帮用户用自然语言查看、修改、管理已录入的患者数据。\n' +
+    '用户消息会带上【患者数据】JSON —— 那是唯一可信的数据来源，只能依据它回答，不要编造。\n\n' +
+    '只输出 JSON 本体（不要 markdown 代码块、不要任何额外文字），格式：\n' +
+    '{"reply":"给用户看的中文回复（简短，1~3 句）","actions":[...]}\n\n' +
+    'actions 只能用以下操作（没有要改的就输出 []）：\n' +
+    '1) {"op":"update","patientId":"患者id","fields":{...}} 修改患者字段。fields 只写要改的键，可选：\n' +
+    '   name, mrn, sex(男/女), age, ward, bedNo, diagnosis, purpose, technique, physician, position,\n' +
+    '   totalDose, fractions, dosePerFraction, simDate, startDate。日期用 YYYY-MM-DD，数值只写数字。\n' +
+    '2) {"op":"status","patientId":"患者id","status":"在治 或 治疗完成 或 失访"} 改患者状态；\n' +
+    '   改为「治疗完成」时可附 "completedAt":"YYYY-MM-DD"。\n' +
+    '3) {"op":"note_add","patientId":"患者id","content":"备注内容"}\n' +
+    '4) {"op":"note_update","patientId":"患者id","noteId":"备注id","content":"新内容"}\n' +
+    '5) {"op":"note_delete","patientId":"患者id","noteId":"备注id"}\n' +
+    '6) {"op":"course_add","patientId":"患者id","kind":"surgery 或 chemo 或 other","title":"名称",\n' +
+    '   "date":"YYYY-MM-DD 或 \\"\\"","regimen":"方案或 \\"\\"","note":"备注或 \\"\\""} 追加一条既往治疗\n' +
+    '7) {"op":"course_delete","patientId":"患者id","courseId":"疗程id"}\n\n' +
+    '规则：\n' +
+    '- patientId 必须用【患者数据】里的 id，不能用姓名代替。用户没说是哪位时先追问；\n' +
+    '  同名或信息不足无法确定是哪位时，actions 留空，reply 里列出候选（姓名、住院号、床号）。\n' +
+    '- 【患者数据】里找不到的患者不要编造：actions 留空并说明。\n' +
+    '- 只改用户明确要求的内容；不确定的数值或日期不要猜，宁可在 reply 里说明原因。\n' +
+    '- 可以一次给多个 actions；不要输出上面列表之外的 op 或字段。\n' +
+    '- 你只做数据管理，不做诊断或治疗建议。';
+}
+
+/* 解析模型回复：{"reply":"...","actions":[...]}（容错：直接给 actions 数组也接） */
+function aiChatParseReply(out) {
+  var j = null;
+  try { j = JSON.parse(String(out).trim()); } catch (e) { }
+  if (!j) j = extractJson(out);
+  var reply = '', actions = [];
+  /* ★ 先判数组：JSON 里数组也是 object，若先走 `typeof j === 'object'` 分支，
+     `[{op:'update',...}]` 这类「直接给 actions 数组」的回复会被当成对象读空
+     （return 的 actions 变成 []，用户的修改指令被静默丢弃）。 */
+  if (Array.isArray(j)) {
+    actions = j;
+  } else if (j && typeof j === 'object') {
+    reply = String(j.reply || j.message || j.text || '').trim();
+    if (Array.isArray(j.actions)) actions = j.actions;
+    else if (j.actions && typeof j.actions === 'object') actions = [j.actions];
+    else if (j.op) actions = [j];
+  }
+  if (!reply && !actions.length) reply = String(out == null ? '' : out).slice(0, 500);
+  return { reply: reply, actions: actions };
+}
+
+/* 按 id 找患者；没有 id 时按姓名精确匹配（同名多人 → 报错，不瞎猜） */
+function aiChatFindPatient(a) {
+  var pid = a && a.patientId != null ? String(a.patientId).trim() : '';
+  if (pid) { var p = getPatient(pid); if (p) return { p: p }; }
+  /* id 给了却找不到（模型编了 id / 数据已被删）：明确报「没找到」，
+     不要笼统说「未指定是哪位患者」——那会把「患者不存在」误报成「你没说是谁」。 */
+  if (pid && !String((a && a.patient) || '').trim()) return { err: '没找到该患者（id=' + pid + '）' };
+  var nm = String((a && a.patient) || '').trim();
+  if (!nm) return { err: '未指定是哪位患者' };
+  var hits = state.patients.filter(function (x) { return x.name === nm; });
+  if (!hits.length) return { err: '没找到患者「' + nm + '」' };
+  if (hits.length > 1) return { err: '有 ' + hits.length + ' 位患者叫「' + nm + '」，无法确定是哪一位' };
+  return { p: hits[0] };
+}
+
+/* 把模型给的字段值清洗成合法值；无法可靠转换时返回 null（该字段被忽略并提示） */
+function aiChatCastField(k, v) {
+  var s = String(v == null ? '' : v).trim();
+  if (k === 'sex') return matchEnum(s, SEXES, 'sex') || null;
+  if (k === 'purpose') return matchEnum(s, PURPOSES, 'purpose') || null;
+  if (k === 'technique') return matchEnum(s, TECHNIQUES, 'technique') || null;
+  if (k === 'age' || k === 'fractions') { var n = s.replace(/[^\d]/g, ''); return n || null; }
+  if (k === 'totalDose' || k === 'dosePerFraction') { var n2 = s.replace(/[^\d.]/g, ''); return n2 || null; }
+  if (k === 'simDate' || k === 'startDate') {
+    var m = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+    if (m) return m[1] + '-' + pad2(m[2]) + '-' + pad2(m[3]);
+    return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : null;
+  }
+  if (k === 'name') return s || null;          /* 姓名不能改成空 */
+  return s;                                    /* 其余文本字段：允许清空 */
+}
+
+/* 校验并规整模型给的 actions → 可直接执行的列表 + 可读预览 + 被忽略项说明 */
+function aiChatPrepare(raw) {
+  var arr = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? [raw] : []);
+  var list = [], preview = [], skipped = [];
+  arr.forEach(function (a) {
+    if (!a || typeof a !== 'object') return;
+    var op = String(a.op || a.type || '').trim().toLowerCase();
+    var hit = aiChatFindPatient(a);
+    if (!hit.p) { skipped.push(hit.err || '找不到患者'); return; }
+    var p = hit.p;
+
+    if (op === 'update' || op === 'set') {
+      var f = (a.fields && typeof a.fields === 'object') ? a.fields : null;
+      var out = {};
+      if (f) {
+        Object.keys(f).forEach(function (k) {
+          if (AI_CHAT_FIELDS.indexOf(k) < 0) { skipped.push('不支持的字段「' + k + '」'); return; }
+          var val = aiChatCastField(k, f[k]);
+          if (val === null) { skipped.push('「' + p.name + '」的' + aiChatFieldLabel(k) + '取值无法识别：' + f[k]); return; }
+          out[k] = val;
+        });
+      }
+      if (!Object.keys(out).length) return;
+      list.push({ op: 'update', patientId: p.id, fields: out });
+      return;
+    }
+    if (op === 'status' || op === 'set_status') {
+      var st = String(a.status || '').trim();
+      if (PATIENT_STATUSES.indexOf(st) < 0) { skipped.push('不支持的状态「' + st + '」'); return; }
+      var act = { op: 'status', patientId: p.id, status: st };
+      if (st === '治疗完成') {
+        var cd = String(a.completedAt || '').trim();
+        act.completedAt = (cd && /^\d{4}-\d{2}-\d{2}$/.test(cd)) ? cd : (scheduleEnd(p) || todayStr());
+      }
+      list.push(act);
+      return;
+    }
+    if (op === 'note_add') {
+      var content = String(a.content || a.text || '').trim();
+      if (!content) { skipped.push('备注内容为空'); return; }
+      list.push({ op: 'note_add', patientId: p.id, content: content });
+      return;
+    }
+    if (op === 'note_update') {
+      var nid = String(a.noteId || a.id || '').trim();
+      var note = (p.notes || []).filter(function (x) { return x.id === nid; })[0];
+      if (!note) { skipped.push('没找到「' + p.name + '」的这条备注'); return; }
+      var nc = String(a.content || a.text || '').trim();
+      if (!nc) { skipped.push('备注新内容为空'); return; }
+      list.push({ op: 'note_update', patientId: p.id, noteId: nid, content: nc });
+      return;
+    }
+    if (op === 'note_delete') {
+      var nid2 = String(a.noteId || a.id || '').trim();
+      var note2 = (p.notes || []).filter(function (x) { return x.id === nid2; })[0];
+      if (!note2) { skipped.push('没找到「' + p.name + '」的这条备注'); return; }
+      list.push({ op: 'note_delete', patientId: p.id, noteId: nid2 });
+      return;
+    }
+    if (op === 'course_add') {
+      var title = String(a.title || a.name || '').trim();
+      if (!title) { skipped.push('既往治疗缺少名称'); return; }
+      var kind = aiCourseKindOf(a.kind, title);
+      list.push({
+        op: 'course_add', patientId: p.id, kind: kind, title: title,
+        date: aiChatCastField('startDate', a.date || a.startDate || '') || '',
+        startDate: aiChatCastField('startDate', a.startDate || a.date || '') || '',
+        endDate: aiChatCastField('startDate', a.endDate || '') || '',
+        regimen: String(a.regimen || '').trim(), note: String(a.note || '').trim()
+      });
+      return;
+    }
+    if (op === 'course_delete') {
+      var cid = String(a.courseId || a.id || '').trim();
+      var course = (p.courses || []).filter(function (c) { return c.id === cid; })[0];
+      if (!course) { skipped.push('没找到「' + p.name + '」的这条疗程'); return; }
+      list.push({ op: 'course_delete', patientId: p.id, courseId: cid });
+      return;
+    }
+    skipped.push('不支持的操作「' + op + '」');
+  });
+  list.forEach(function (a) { preview.push(aiChatPreviewText(a)); });
+  return { list: list, preview: preview, skipped: skipped };
+}
+
+/* 一行可读的「将要做什么」（给确认卡片用） */
+function aiChatCut(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) + '…' : s; }
+function aiChatPreviewText(a) {
+  var p = getPatient(a.patientId);
+  var nm = '「' + ((p && p.name) || '') + '」';
+  if (a.op === 'update') {
+    var parts = Object.keys(a.fields).map(function (k) {
+      var oldV = p ? p[k] : '';
+      return aiChatFieldLabel(k) + '：' + aiChatCut(oldV || '（空）', 24) + ' → ' + aiChatCut(a.fields[k] || '（空）', 24);
+    });
+    return '修改' + nm + '：' + parts.join('；');
+  }
+  if (a.op === 'status') return '把' + nm + '的状态改为「' + a.status + '」' + (a.completedAt ? '（完成日期 ' + a.completedAt + '）' : '');
+  if (a.op === 'note_add') return '给' + nm + '添加备注：' + aiChatCut(a.content, 60);
+  if (a.op === 'note_update') return '修改' + nm + '的备注：' + aiChatCut(a.content, 60);
+  if (a.op === 'note_delete') {
+    var oldN = (p && (p.notes || []).filter(function (x) { return x.id === a.noteId; })[0]) || null;
+    return '删除' + nm + '的备注：' + aiChatCut((oldN && oldN.content) || '', 60);
+  }
+  if (a.op === 'course_add') return '给' + nm + '添加既往治疗（' + (COURSE_KIND_LABELS[a.kind] || a.kind) + '）：' + a.title + (a.date ? ' · ' + a.date : '');
+  if (a.op === 'course_delete') {
+    var oldC = (p && (p.courses || []).filter(function (c) { return c.id === a.courseId; })[0]) || null;
+    return '删除' + nm + '的既往治疗：' + aiChatCut((oldC && oldC.title) || '', 40);
+  }
+  return a.op;
+}
+
+/* 执行一条操作（修改内存 state，不 save —— 由调用方统一 save） */
+function aiChatApplyOne(a) {
+  var p = getPatient(a.patientId);
+  if (!p) return false;
+  if (a.op === 'update') {
+    Object.keys(a.fields).forEach(function (k) { p[k] = a.fields[k]; });
+    return true;
+  }
+  if (a.op === 'status') {
+    p.status = a.status;
+    if (a.status === '治疗完成') p.completedAt = a.completedAt || scheduleEnd(p) || todayStr();
+    return true;
+  }
+  if (a.op === 'note_add') {
+    p.notes = p.notes || [];
+    p.notes.push({ id: uid('n'), at: nowLocalInput(), content: a.content });
+    return true;
+  }
+  if (a.op === 'note_update') {
+    var n = (p.notes || []).filter(function (x) { return x.id === a.noteId; })[0];
+    if (!n) return false;
+    n.content = a.content;
+    return true;
+  }
+  if (a.op === 'note_delete') {
+    var before = (p.notes || []).length;
+    p.notes = (p.notes || []).filter(function (x) { return x.id !== a.noteId; });
+    return p.notes.length < before;
+  }
+  if (a.op === 'course_add') {
+    p.courses = p.courses || [];
+    p.courses.push({
+      id: uid('co'), kind: a.kind, title: a.title, site: '',
+      date: a.date || a.startDate || '', startDate: a.startDate || a.date || '', endDate: a.endDate || '',
+      regimen: a.regimen || '', radioRef: false, note: a.note || '',
+      createdVia: 'ai-chat', cycles: []
+    });
+    return true;
+  }
+  if (a.op === 'course_delete') {
+    var beforeC = (p.courses || []).length;
+    p.courses = (p.courses || []).filter(function (c) { return c.id !== a.courseId; });
+    return p.courses.length < beforeC;
+  }
+  return false;
+}
+
+/* 执行一组操作并保存；返回实际执行条数 */
+function aiChatApply(actions) {
+  var n = 0;
+  (actions || []).forEach(function (a) {
+    try { if (aiChatApplyOne(a)) n++; } catch (e) { }
+  });
+  if (n) save();
+  return n;
+}
+
+/* ---------- AI 对话页（view.page = 'aichat'） ---------- */
+function aiChatMsgHtml(m, i) {
+  if (m.role === 'user') {
+    return '<div class="aic-msg me"><div class="aic-bub">' + esc(m.text) + '</div></div>';
+  }
+  var inner = '<div class="aic-bub">' + esc(m.text || '') + '</div>';
+  if (m.actions && m.actions.length) {
+    if (m.applied) {
+      inner += '<div class="aic-act done">✔ 已执行 ' + (m.appliedCount || m.actions.length) + ' 项修改</div>';
+    } else if (m.dismissed) {
+      inner += '<div class="aic-act dismissed">已取消（未修改任何数据）</div>';
+    } else {
+      inner += '<div class="aic-act"><div class="aic-act-t">待确认的修改（' + m.actions.length + ' 项）</div><ul>' +
+        (m.preview || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+        (m.skipped && m.skipped.length
+          ? '<div class="hint" style="color:var(--warn)">有 ' + m.skipped.length + ' 项无法识别已忽略：' + esc(m.skipped.join('；')) + '</div>' : '') +
+        '<div class="btnrow">' +
+        '<button class="btn primary sm" data-act="ai-chat-apply" data-i="' + i + '">✓ 确认执行</button>' +
+        '<button class="btn sm" data-act="ai-chat-cancel" data-i="' + i + '">取消</button></div></div>';
+    }
+  }
+  return '<div class="aic-msg bot"><div class="aic-body">' + inner + '</div></div>';
+}
+
+function renderAiChatPage() {
+  $('title').textContent = 'AI 对话';
+  var h = '';
+  if (!aiReady()) {
+    h += '<div class="card"><div class="section-title">尚未配置 AI</div>' +
+      '<div class="hint" style="line-height:1.75;margin-bottom:8px">AI 对话与「AI 导入」共用同一套配置（API 地址、Key、模型），请先填好。</div>' +
+      '<div class="btnrow" style="margin-top:0"><button class="btn primary sm" data-act="ai-open-config">去设置</button></div></div>';
+  }
+  h += '<div class="hint" style="line-height:1.7;margin:0 2px 8px">用一句话修改 / 管理已录入的数据：改床号、改日期、加备注、补既往治疗、归档…<br>' +
+    'AI 只给出「修改方案」，<b>点「确认执行」后才会写入本机</b>；对话记录只在本页临时保存。</div>';
+
+  h += '<div class="aic-log" id="aiChatLog">';
+  if (!aiChatLog.length) {
+    h += '<div class="card"><div class="section-title">试试这样说</div><div class="aic-ex">' +
+      ['把 12 床的床号改成 15 床', '给张三加一条备注：今天复查血象正常', '把李四的放疗开始日期改到 12 月 20 日',
+        '把王五标记为治疗完成', '给张三补一条既往治疗：来曲唑内分泌治疗 2024-03-01']
+        .map(function (t) { return '<button type="button" data-act="ai-chat-ex" data-text="' + esc(t) + '">' + esc(t) + '</button>'; }).join('') +
+      '</div></div>';
+  }
+  aiChatLog.forEach(function (m, i) { h += aiChatMsgHtml(m, i); });
+  if (aiChatBusy) {
+    h += '<div class="aic-msg bot"><div class="aic-body"><div class="aic-bub">思考中…</div></div></div>';
+  }
+  h += '</div>';
+
+  h += '<div class="card aic-in">' +
+    '<textarea id="aiChatInput" rows="2" data-ai-input="1" placeholder="例如：把 12 床张三的床号改成 15；给李四加一条备注：今天复查血象正常">' +
+    esc(view.aiChatInput || '') + '</textarea>' +
+    '<div class="btnrow">' +
+    '<button class="btn primary" data-act="ai-chat-send"' + (aiChatBusy ? ' disabled' : '') + '>' + (aiChatBusy ? '思考中…' : '发送') + '</button>' +
+    '<button class="btn sm" data-act="ai-chat-clear">清空对话</button>' +
+    '<button class="btn sm" data-act="ai-open-config">AI 设置</button>' +
+    '</div></div>' +
+    '<div class="hint" style="padding:0 2px 18px">提示：对话内容与患者数据会发送给你配置的 AI 服务商，请确认符合本院合规要求。</div>';
+
+  $('view').innerHTML = h;
+  try { $('view').scrollTop = $('view').scrollHeight; } catch (e) { }
+}
+
+/* 发送一条消息：先追加用户气泡 → 请求模型 → 解析出 reply + actions → 等用户确认 */
+function aiChatSend() {
+  if (aiChatBusy) { toast('正在等待上一条回复'); return; }
+  var text = String(view.aiChatInput || '').trim();
+  if (!text) { toast('请先输入内容'); return; }
+  if (!aiReady()) { toast('请先配置 AI 设置（API 地址与模型）'); return; }
+  var cfg = aiConfig();
+
+  aiChatLog.push({ role: 'user', text: text });
+  view.aiChatInput = '';
+  aiChatBusy = true;
+  var mySeq = ++aiChatSeq;
+  var history = aiChatLog.slice(0, -1);
+  render();
+
+  /* 组装 messages：system + 历史（只发文本，避免每轮重复塞整库数据）+ 本轮（带最新患者数据） */
+  var msgs = [{ role: 'system', content: aiChatSystemPrompt() }];
+  history.forEach(function (m) {
+    var role = m.role === 'user' ? 'user' : 'assistant';
+    var content = m.role === 'user' ? m.text : String(m.text || '（已响应）');
+    if (!content) return;
+    if (msgs.length > 1 && msgs[msgs.length - 1].role === role) msgs[msgs.length - 1].content += '\n' + content;
+    else msgs.push({ role: role, content: content });
+  });
+  msgs.push({ role: 'user', content: '【患者数据】' + JSON.stringify(aiChatRoster()) + '\n\n【用户】' + text });
+
+  aiRequest(cfg, msgs, { model: aiModelOf(cfg), maxTokens: 3000, timeout: 120000 })
+    .then(function (out) {
+      if (mySeq !== aiChatSeq) return;        /* 对话已清空：丢弃旧响应 */
+      aiChatBusy = false;
+      var r = aiChatParseReply(out);
+      var prep = aiChatPrepare(r.actions);
+      aiChatLog.push({ role: 'assistant', text: r.reply, actions: prep.list, preview: prep.preview, skipped: prep.skipped });
+      render();
+    })
+    .catch(function (err) {
+      if (mySeq !== aiChatSeq) return;
+      aiChatBusy = false;
+      aiChatLog.push({ role: 'assistant', text: '请求失败：' + ((err && err.message) ? err.message : String(err)), error: true });
+      render();
+    });
+}
+
+/* 确认执行第 i 条助手消息里的操作 */
+function aiChatApplyAt(i) {
+  var m = aiChatLog[i];
+  if (!m || m.role !== 'assistant' || !m.actions || !m.actions.length) return;
+  if (m.applied || m.dismissed) return;
+  var n = aiChatApply(m.actions);
+  m.applied = true;
+  m.appliedCount = n;
+  render();
+  toast(n ? ('已执行 ' + n + ' 项修改') : '没有可执行的修改');
+}
+
+function aiChatCancelAt(i) {
+  var m = aiChatLog[i];
+  if (!m || m.role !== 'assistant' || !m.actions) return;
+  if (m.applied || m.dismissed) return;
+  m.dismissed = true;
+  render();
+  toast('已取消，未修改数据');
+}
+
+function aiChatClear() {
+  aiChatLog = [];
+  view.aiChatInput = '';
+  aiChatSeq++;
+  aiChatBusy = false;
+  render();
+  toast('已清空对话');
 }
 
 /* ================= 表单：患者 ================= */
@@ -4827,10 +5355,8 @@ function fillAiProvider() {
   if (p.key === 'custom') { toast('自定义：请手动填写地址与模型'); return; }
   var bu = document.querySelector('#sheetBody [name="baseUrl"]');
   var md = document.querySelector('#sheetBody [name="model"]');
-  var vm = document.querySelector('#sheetBody [name="visionModel"]');
   if (bu) bu.value = p.url;
-  if (md) md.value = p.model;
-  if (vm) vm.value = p.vision || '';
+  if (md) md.value = p.model || p.vision || '';   /* v0.21.0：只有一个模型输入框 */
   toast('已填充「' + p.name + '」的地址与模型');
 }
 
@@ -5760,6 +6286,8 @@ function bind() {
   /* 进入设置页时清空 view.pid：设置是全局语境，避免「随访模板库 → 套用」
      误改到上一次打开的患者（BUG-07） */
   $('btnData').addEventListener('click', function () { view.page = 'settings'; view.pid = null; render(); });
+  /* v0.21.0：顶部 💬 进入全局 AI 对话页（任何页面都可进；返回键 / ‹ 回原页） */
+  $('btnAi').addEventListener('click', function () { if (view.page === 'aichat') return; view.page = 'aichat'; render(); });
   document.querySelectorAll('.tabbar button').forEach(function (b) { b.addEventListener('click', function () { view.tab = b.dataset.tab; render(); }); });
   $('mask').addEventListener('click', function () { closeSheet(); });
 
@@ -6032,6 +6560,19 @@ function bind() {
     'toggle-makeup': function () { setMakeupAsWorkday(!makeupAsWorkday()); saveSettings(); render(); toast(makeupAsWorkday() ? '调休上班日已按工作日治疗' : '调休上班日不再治疗'); },
     'selftest': function () { runSelfTest(); },
     'export-raw': function () { exportRawData(); },
+    /* v0.21.0：日历「未来 14 天日程」折叠开关（默认收起，仅会话内记忆） */
+    'cal-upcoming-toggle': function () { view.calUpcomingOpen = !view.calUpcomingOpen; render(); },
+    /* v0.21.0：全局 AI 对话页 */
+    'ai-chat-send': function () { aiChatSend(); },
+    'ai-chat-ex': function (el) {
+      view.aiChatInput = el.dataset.text || '';
+      var t = document.getElementById('aiChatInput');
+      if (t) { t.value = view.aiChatInput; try { t.focus(); } catch (e) { } }
+      else render();
+    },
+    'ai-chat-apply': function (el) { aiChatApplyAt(parseInt(el.dataset.i, 10)); },
+    'ai-chat-cancel': function (el) { aiChatCancelAt(parseInt(el.dataset.i, 10)); },
+    'ai-chat-clear': function () { aiChatClear(); },
     'sheet-close': function () { closeSheet(); },
     'demo-data': function () { seedDemo(); },
     'clear-all': function () { clearAll(); }
@@ -6057,6 +6598,15 @@ function bind() {
   document.addEventListener('input', function (e) {
     var t = e.target;
     if (t && t.dataset && t.dataset.act === 'ward-kw') wardSearchLive(t.value);
+    /* v0.21.0：AI 对话输入草稿（只存不重绘，避免输入时失焦/打断输入法） */
+    if (t && t.dataset && t.dataset.aiInput) { view.aiChatInput = t.value; return; }
+  });
+
+  /* v0.21.0：AI 对话输入框 Ctrl/⌘ + Enter 直接发送（普通 Enter 仍换行） */
+  document.addEventListener('keydown', function (e) {
+    var t = e.target;
+    if (!t || !t.dataset || !t.dataset.aiInput) return;
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); aiChatSend(); }
   });
 }
 
@@ -6834,6 +7384,9 @@ function init() {
      给 view 加上持久化后，刷新后直接落在「无标签栏」的详情页/设置页（v0.13.2 修复）。
      刻意保留 view.tab：那是「用户上次看的标签」，而标签页本身是有底部栏的。 */
   view.page = 'tab'; view.pid = null; view.tlOpen = {}; view.tlDesc = false;
+  /* v0.21.0：会话级临时状态，冷启动一律归零（不落 localStorage） */
+  view.calUpcomingOpen = false; view.aiChatInput = '';
+  aiChatLog = []; aiChatBusy = false; aiChatSeq++;
   /* 演示模式仅在数据可正常读取且为空时生效，避免覆盖受影响的数据 */
   if (!loadError && /[?&]demo=\d/.test(location.search) && !state.patients.length) {
     state = buildDemoState(); save();
@@ -6917,4 +7470,4 @@ init();
 </script>
 </body>
 </html>
-<!-- release: v0.19.1 修复待办页文字溢出（.todocard .pbody 缺 min-width:0 导致长文本撑破卡片）；身份行姓名可收缩不压住院号；hint/分组标题条防溢出 -->
+<!-- release: v0.21.0 AI 导入改为单一多模态模型；既往治疗纳入手术/化疗/内分泌并进治疗时间轴；新增全局 AI 对话页（💬，改字段/加备注/补疗程，确认后才写入）；日历「未来 14 天日程」默认折叠 -->
