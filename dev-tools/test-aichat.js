@@ -586,6 +586,16 @@ function mk(o) {
     ok(aiChatLog.length === 2 && /请求失败/.test(aiChatLog[1].text), '★ 请求失败写入对话提示', aiChatLog[1] && aiChatLog[1].text);
     ok(state.patients[0].bedNo === '12', '失败时不改数据');
 
+    /* 模型给的 patientId 不存在：一条都执行不了时必须把原因显示出来（不能只剩一句「好的」） */
+    fetchPlan = { status: 200, body: aiReply({ reply: '好的', actions: [{ op: 'update', patientId: 'ghost-id', fields: { bedNo: '9' } }] }) };
+    view.aiChatInput = '把幽灵患者的床号改成 9';
+    aiChatSend();
+    await tick(30);
+    const lastMsg = aiChatLog[aiChatLog.length - 1];
+    ok(lastMsg.actions.length === 0 && lastMsg.skipped.length === 1, '★ 不存在的 id → 不生成待确认操作', lastMsg.skipped);
+    ok(getEl('view').innerHTML.indexOf('无法执行已忽略') >= 0, '★★ 界面说明「无法执行已忽略」（不让用户以为改完了）');
+    ok(state.patients[0].bedNo === '12', '被忽略的操作不改数据');
+
     /* 清空对话后，旧请求的响应必须丢弃（seq 守卫） */
     aiChatLog = []; view.aiChatInput = '';
     let resolveFn = null;

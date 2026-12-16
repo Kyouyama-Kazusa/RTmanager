@@ -4214,6 +4214,10 @@ function aiChatMsgHtml(m, i) {
         '<button class="btn primary sm" data-act="ai-chat-apply" data-i="' + i + '">✓ 确认执行</button>' +
         '<button class="btn sm" data-act="ai-chat-cancel" data-i="' + i + '">取消</button></div></div>';
     }
+  } else if (m.skipped && m.skipped.length) {
+    /* 一条都执行不了（找不到患者 / 字段不认识…）时也必须把原因说清楚，
+       否则界面上只剩一句「好的」，用户以为改完了。 */
+    inner += '<div class="hint" style="color:var(--warn)">有 ' + m.skipped.length + ' 项无法执行已忽略：' + esc(m.skipped.join('；')) + '</div>';
   }
   return '<div class="aic-msg bot"><div class="aic-body">' + inner + '</div></div>';
 }
