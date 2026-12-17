@@ -51,7 +51,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tabbar{flex:0 0 auto;display:flex;background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabbar[hidden]{display:none}
 .tabbar button{flex:1;border:0;background:transparent;padding:9px 2px 7px;font-size:12px;color:var(--sub);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;position:relative}
-.tabbar button .ico{font-size:19px;line-height:1}
+.tabbar button .ico{font-size:19px;line-height:1;display:flex;align-items:center;justify-content:center;width:24px;height:24px}
+.tabbar button .ico svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;display:block}
 .tabbar button.on{color:var(--pri);font-weight:600}
 .tabbar .dot{position:absolute;top:4px;right:calc(50% - 24px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--danger);color:#fff;font-size:11px;line-height:18px;text-align:center;font-weight:600}
 .tabbar .dot[hidden]{display:none}
@@ -404,8 +405,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 body.slim .topbar h1{text-align:left;font-size:17px;padding-left:2px}
 body.slim .uimodebtn{color:var(--pri);border-color:#cfe2dc;background:var(--pri-soft)}
 body.slim .card,body.slim .cal-wrap{box-shadow:none;border:1px solid var(--line);border-radius:13px}
-body.slim .pbed{background:var(--pri-soft);color:var(--pri);min-width:50px;padding:5px 6px}
-body.slim .pbed .n{font-size:21px}
+body.slim .pbed{background:var(--pri-soft);color:var(--pri);min-width:50px;padding:5px 6px;text-align:center;display:flex;flex-direction:column;justify-content:center;align-items:center}
+body.slim .pbed .n{font-size:21px;width:100%;text-align:center}
+body.slim .pbed .u{width:100%;text-align:center}
 body.slim .progress{height:5px;border-radius:3px}
 body.slim .section-title{font-size:13px;margin:2px 2px 7px}
 body.slim .btn.sm{min-height:32px}
@@ -447,6 +449,9 @@ body.slim .cal-cell .cnt{font-size:10px;line-height:1.2;color:var(--pri);font-we
 .s-town b{font-weight:600;color:#1f2937}
 /* 简洁版详情 */
 .s-hero{display:flex;align-items:center;gap:11px}
+/* v0.22.1：简洁版 hero 的诊断必须能换行完整显示（诊断长时不许省略号截断）。
+   只覆写 .s-hero 下的 .s-dg，列表卡片 .s-dg 保持单行省略（列表要整齐）。 */
+.s-hero .s-dg{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5;margin-top:3px;overflow-wrap:anywhere}
 .s-hero .s-hmain{flex:1;min-width:0}
 .s-hero .s-hnm{font-size:18px;font-weight:650;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
 .s-hero .s-hsub{font-size:12px;color:var(--sub);font-weight:400}
@@ -501,10 +506,10 @@ body.slim .cal-cell .cnt{font-size:10px;line-height:1.2;color:var(--pri);font-we
 </header>
 <main id="view"></main>
 <nav class="tabbar" id="tabbar">
-  <button data-tab="todo"><span class="ico">📌</span>待办<span class="dot" id="dotTodo" hidden></span></button>
-  <button data-tab="ward"><span class="ico">🏥</span>在治<span class="dot" id="dotWard" hidden></span></button>
-  <button data-tab="cal"><span class="ico">📅</span>日历</button>
-  <button data-tab="done"><span class="ico">📁</span>完成</button>
+  <button data-tab="todo"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-5"/></svg></span>待办<span class="dot" id="dotTodo" hidden></span></button>
+  <button data-tab="ward"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 19V7.5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2V19"/><path d="M3.5 19h17"/><path d="M9.5 11h5M12 8.5v5"/></svg></span>在治<span class="dot" id="dotWard" hidden></span></button>
+  <button data-tab="cal"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="14" rx="2"/><path d="M8 4v4M16 4v4M4 10.5h16"/></svg></span>日历</button>
+  <button data-tab="done"><span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg></span>完成</button>
 </nav>
 <div class="mask" id="mask" hidden></div>
 <div class="sheet" id="sheet">
@@ -522,7 +527,7 @@ body.slim .cal-cell .cnt{font-size:10px;line-height:1.2;color:var(--pri);font-we
 var LS_KEY = 'radiotherapy.v1';
 var SNAP_PREFIX = 'radiotherapy.snap.';
 var SNAP_KEEP = 7;
-var APP_VERSION = '0.22.0';
+var APP_VERSION = '0.22.1';
 
 var SEXES = ['男', '女'];
 var PURPOSES = ['根治性', '术后辅助', '术前新辅助', '姑息性'];

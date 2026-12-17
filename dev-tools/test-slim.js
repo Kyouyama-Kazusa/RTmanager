@@ -1,4 +1,4 @@
-/* 简洁版界面（v0.22.0）回归测试
+/* 简洁版界面（v0.22.0，含 v0.22.1 细节修订）回归测试
    用法：node test-slim.js
 
    验证四件事：
@@ -96,7 +96,7 @@ function typeKw(v) {
 function keys() { return Object.keys(store); }
 
 (function main() {
-  console.log('========== 简洁版界面（v0.22.0） ==========');
+  console.log('========== 简洁版界面（v0.22.0 / v0.22.1） ==========');
 
   /* 从「刚打开应用」开始：全空存储 → load() 走正常读取路径 */
   state = buildDemoState();
@@ -247,6 +247,39 @@ function keys() { return Object.keys(store); }
   fire('edit-patient'); closeSheet();
   view.page = 'tab'; view.tab = 'ward'; render();
   ok(getEl('view').innerHTML.indexOf('无排程') >= 0, '无排程患者出现在在治列表且不崩');
+
+  /* v0.22.1：详情 hero 的诊断要能换行完整显示（长诊断不被省略号截断） */
+  group('E1. v0.22.1：详情诊断完整显示 / 床号居中 / 标签栏图标');
+  fire('open-patient', { id: P2.id });
+  view.uiMode = 'slim'; render();
+  ok(view.page === 'patient' && uiSlim(), '重新进入简洁版详情（隔离 E2 的无排程状态）');
+  ok(/\.s-hero \.s-dg\{[^}]*white-space:normal/.test(html), '★ 详情 hero 的诊断样式允许换行（white-space:normal）');
+  ok(/\.s-hero \.s-dg\{[^}]*overflow:visible/.test(html), '★ 详情 hero 的诊断样式不裁剪（overflow:visible）');
+  ok(/\.s-hero \.s-dg\{[^}]*text-overflow:clip/.test(html), '★ 详情 hero 的诊断样式不使用省略号');
+  const longDx = '右肺上叶腺癌 T2N1M0 ⅡB期 · 术后辅助 · 既往手术：肺叶切除术 · 既往内分泌治疗：他莫昔芬 5 年 · 合并高血压3级';
+  const saveDx = P2.diagnosis;
+  getPatient(P2.id).diagnosis = longDx; view.page = 'tab'; view.pid = null; render(); fire('open-patient', { id: P2.id });
+  const patLong = getEl('view').innerHTML;
+  ok(patLong.indexOf(esc(longDx)) >= 0, '★ 长诊断在详情页完整输出（不截断字符串）');
+  ok(getPatient(P2.id).diagnosis === longDx, '★ 诊断字段本身未被裁切（只改呈现，不改数据）');
+  ok(patLong.indexOf('s-hero') >= 0, '★ 详情 hero 仍存在');
+  P2.diagnosis = saveDx; fire('open-patient', { id: P2.id });
+  /* 床号标签在简洁版里文字居中 */
+  ok(/body\.slim \.pbed\{[^}]*text-align:center/.test(html), '★ 简洁版床号标签 text-align:center');
+  ok(/body\.slim \.pbed\{[^}]*align-items:center/.test(html), '★ 简洁版床号标签 flex 居中（多行也居中）');
+  ok(/body\.slim \.pbed \.n\{[^}]*text-align:center/.test(html), '★ 床号主号居中');
+  ok(/body\.slim \.pbed \.u\{[^}]*text-align:center/.test(html), '★ 床号小字居中');
+  view.page = 'tab'; view.tab = 'ward'; render();
+  ok(getEl('view').innerHTML.indexOf('class="pbed"') >= 0, '在治页床号标签（.pbed）仍在');
+  /* 标签栏图标：不再用 emoji，换成线性 SVG */
+  const navHtml = html.match(/<nav class="tabbar"[\s\S]*?<\/nav>/)[0];
+  ok(navHtml.indexOf('<svg') >= 0, '★ 标签栏图标换成内联 SVG');
+  ok(navHtml.indexOf('📌') < 0 && navHtml.indexOf('🏥') < 0 && navHtml.indexOf('📅') < 0 && navHtml.indexOf('📁') < 0, '★ 标签栏不再用 emoji 图标');
+  ok((navHtml.match(/data-tab=/g) || []).length === 4, '四个标签按钮一个不少');
+  ok(['todo', 'ward', 'cal', 'done'].every(t => navHtml.indexOf('data-tab="' + t + '"') >= 0), '四个 data-tab 原样保留');
+  ok(navHtml.indexOf('id="dotTodo"') >= 0 && navHtml.indexOf('id="dotWard"') >= 0, '待办/在治红点仍保留');
+  ok(/\.tabbar button \.ico svg\{[^}]*stroke:currentColor/.test(html), '★ 图标描边跟随文字颜色（选中变主题色）');
+
 
   /* ---------------- F. 切回原版，数据与存储键审计 ---------------- */
   group('F. 数据安全审计');
