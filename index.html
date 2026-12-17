@@ -415,7 +415,10 @@ body.slim .cal-wrap{background:#fff;padding:10px 8px 12px}
 body.slim .cal-cell{background:#fff}
 body.slim .cal-cell.today{background:var(--pri-soft)}
 body.slim .cal-legend{display:none}
-body.slim .cal-cell .statrow{display:none}
+body.slim .cal-cell .statrow{display:flex;gap:2px;flex-wrap:wrap;line-height:1.15}
+body.slim .cal-cell .statrow span{font-size:9px;font-weight:700;border-radius:3px;padding:0 2px;white-space:nowrap}
+body.slim .cal-cell .statrow .b-start{background:#e3f0fd;color:#1d5fa8}
+body.slim .cal-cell .statrow .b-end{background:#fde8e4;color:#b3261e}
 body.slim .cal-cell .cnt{font-size:10px;line-height:1.2;color:var(--pri);font-weight:700}
 /* 简洁版头部 */
 .s-head{display:flex;align-items:baseline;gap:7px;padding:2px 2px 10px}
@@ -527,7 +530,7 @@ body.slim .cal-cell .cnt{font-size:10px;line-height:1.2;color:var(--pri);font-we
 var LS_KEY = 'radiotherapy.v1';
 var SNAP_PREFIX = 'radiotherapy.snap.';
 var SNAP_KEEP = 7;
-var APP_VERSION = '0.22.1';
+var APP_VERSION = '0.22.2';
 
 var SEXES = ['男', '女'];
 var PURPOSES = ['根治性', '术后辅助', '术前新辅助', '姑息性'];
@@ -3242,15 +3245,17 @@ function todoCardSlimHtml(row, gkey) {
     '</div></div>';
 }
 
-/* 简洁版日历格：只留一个青色数字（当日应治疗人数）；只有开始/结束的日期写「始 / 终」小字 */
+/* 简洁版日历格：青色数字（当日应治疗人数）+ 当日「始 N / 终 N」人数标注
+   ★ v0.22.2：用户要求简化不能把开始/结束人数一起省掉 —— 单独只有开始/结束的日期
+   也必须显示各自人数，不能只写「始」「终」两个字。 */
 function calStatBadgesSlim(s) {
   if (!dayStatHas(s)) return '';
   var h = '';
   if (s.treating.length) h += '<div class="cnt">' + s.treating.length + '</div>';
-  else {
-    var t = (s.starting.length ? '始' : '') + (s.ending.length ? '终' : '');
-    if (t) h += '<div class="cnt" style="color:var(--sub)">' + t + '</div>';
-  }
+  var tail = '';
+  if (s.starting.length) tail += '<span class="b-start">始 ' + s.starting.length + '</span>';
+  if (s.ending.length) tail += '<span class="b-end">终 ' + s.ending.length + '</span>';
+  if (tail) h += '<div class="statrow">' + tail + '</div>';
   return h;
 }
 

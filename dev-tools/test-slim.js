@@ -194,6 +194,20 @@ function keys() { return Object.keys(store); }
   ok(/id="calUpcoming"\s+hidden/.test(slimCal), '★★ 简洁版「未来 14 天」默认折叠（hidden）');
   ok(slimCal.indexOf('data-act="cal-upcoming-toggle"') >= 0, '★ 折叠开关仍是同一个 data-act');
   ok(slimCal.indexOf('未来 14 天') >= 0, '折叠标题写着「未来 14 天」');
+  /* v0.22.2：简洁版日历格保留「开始/结束」人数（不能只写两个字） */
+  const badgeOnlyStart = calStatBadgesSlim({ treating: [], starting: [{ p: P2 }], ending: [] });
+  ok(badgeOnlyStart.indexOf('始 1') >= 0, '★ 只有开始的日期：显示「始 1」', badgeOnlyStart);
+  const badgeOnlyEnd = calStatBadgesSlim({ treating: [], starting: [], ending: [{ p: P1 }, { p: P2 }] });
+  ok(badgeOnlyEnd.indexOf('终 2') >= 0, '★ 只有结束的日期：显示「终 2」', badgeOnlyEnd);
+  const badgeAll = calStatBadgesSlim({ treating: [{ p: P1 }], starting: [{ p: P2 }], ending: [{ p: P1 }] });
+  ok(badgeAll.indexOf('cnt') >= 0 && badgeAll.indexOf('始 1') >= 0 && badgeAll.indexOf('终 1') >= 0,
+    '★ 治疗/开始/结束同一天三项都显示', badgeAll);
+  ok(!/body\.slim \.cal-cell \.statrow\{display:none\}/.test(html), '★ 简洁版不再隐藏 statrow（开始/结束标注）');
+  ok(/body\.slim \.cal-cell \.statrow\{display:flex/.test(html), '简洁版 statrow 显示为 flex 紧凑行');
+  ok(/body\.slim \.cal-cell \.statrow \.b-start\{/.test(html) && /body\.slim \.cal-cell \.statrow \.b-end\{/.test(html),
+    '简洁版始/终分别着色（蓝 / 红）');
+  ok(/function calStatBadgesSlim[\s\S]*?s\.starting\.length[\s\S]*?s\.ending\.length/.test(html),
+    '★ 简洁版 render 逻辑同时读取 starting/ending 人数');
   fire('cal-upcoming-toggle');
   ok(/id="calUpcoming">/.test(getEl('view').innerHTML), '点一下展开：calUpcoming 不再 hidden');
   fire('cal-upcoming-toggle');
